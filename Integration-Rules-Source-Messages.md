@@ -157,6 +157,6 @@ The Spark Message is now en route from the _source_ vault's outbound queue to th
 
 ## **Next Steps**
 
-* [Spark Integration Rules Message Processing](https://github.com/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing) provides a detailed understanding of how Integration Rules are handled in the _target_ vault.
+* [Spark Integration Rules Message Processing](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing) provides a detailed understanding of how Integration Rules are handled in the _target_ vault.
 
 
