@@ -51,13 +51,13 @@ In this use case, we will create Vault to Vault records to link a *source* vault
 6.  Select your vault owner as the **Authorized Connection User**.
 7.  Select **Save**.
 
-    <img src="uploads/2d18c3a2f688b5d90effdb02ffe90b9a/Veeva_Vault_Admin_Connections.png"  label="workflowstep1" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69556704-226be580-0f9d-11ea-82c3-470ad966c7cd.png"  label="workflowstep1" width="75%"/>
 
 8. From the **Actions** menu of the new connection record, select **Download Connection File**
 
     *  This connection file is uploaded into the target vault to authorize a connection back to the source vault.
 
-    ![actionsMenu](uploads/ac84ace576c8e424a35af238b5c12f0d/Download_Connection_File.png)
+    ![actionsMenu](https://user-images.githubusercontent.com/50919160/69557030-cfdef900-0f9d-11ea-9eeb-1f1f3d7ebf76.png)
 
 #### Next, in the target vault
 
@@ -181,10 +181,10 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 1.  Open Postman
 2.  Click **Manage Environments** icon in the upper right corner of the Postman app and either add a **new** or **edit** an existing environment for your Vault.
 
-    <img src="uploads/04506c5ac436a89506a8515a11bcd97f/Postman_Manage_Envs_Button.png"  label="Postman Manage Environments Button" width="30%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69557179-103e7700-0f9e-11ea-9c58-d8db2c8b140e.png"  label="Postman Manage Environments Button" width="30%"/>
 3.  Populate the environment variables as shown below, entering your Vault specific values in the **CURRENT VALUE** fields, then apply the changes :
 
-    <img src="uploads/b3ce78351ac85cfe16bad589f5fbc241/Postman_Environment_Settings.png"  label="Postman Environment Settings" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69557300-42e86f80-0f9e-11ea-9e81-00f7e46dd687.png"  label="Postman Environment Settings" width="75%"/>
 
 4.  In the dropdown menu select **File > Import...**
 5.  Choose the following file: 
@@ -197,7 +197,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 9.  Click on the **Send** button in the upper right corner, to obtain a Session ID, which automatically gets populated into an Environment Variable.
 10.  Under the project **spark-integration-rules-create-mdl-sample**, click on the action **Execute MDL (RECREATE) Integration rule warranty_int_rule_1__c** to select it. 
 11.  Now click **Body** to show the MDL statement used to create the Integrationrule, as shown:
-     <img src="uploads/614c6ae13ca153acbabad4f304f36f88/Postman_Create_Integration_Rule.png"  label="MDL Create Integration Rule" width="75%"/>
+     <img src="https://user-images.githubusercontent.com/50919160/69557570-bdb18a80-0f9e-11ea-86a3-d577b743b04a.png"  label="MDL Create Integration Rule" width="75%"/>
 12.  Click on the **Send** button in the upper right corner, to POST the MDL request to create the integration rule.
 
 ### **Create Reference Lookups**
@@ -208,7 +208,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 3.  Click the gear icon and select **Export CSV**.
 4.  Store the source CSV File as it will contain the **Manufacturers** object records including the **ID** fields, and will look something like the image shown, but with different IDs:
 
-    <img src="uploads/2fad5dd6177ccc93d846f78c4b21848a/Source_Manufacturers_CSV.png"  label="Source Manufacturers CSV" width="30%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69557614-d0c45a80-0f9e-11ea-827a-0bf0f8619993.png"  label="Source Manufacturers CSV" width="30%"/>
 
 #### **Populate Reference Lookups in the Target**
 
@@ -218,7 +218,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 4.  Set the following values:
     *  **Select Reference Lookup Type**: Object
     *  **Select Target Object**: product_makers__c
-    <img src="uploads/c0d7ee31d7fa5389d65a4283a65ffd12/Create_Reference_Lookups.png" label="Create Reference Lookup" width="35%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69557660-e46fc100-0f9e-11ea-9353-4ba5b713451f.png" label="Create Reference Lookup" width="35%"/>
 
 5.  Click **Continue**
 6.  Set the **Target Key Field** to **ID (id)**
@@ -227,11 +227,11 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
     *  **Source Key**: Your ID field from the Source CSV file
     *  **Target Key**: The ID associated to the Source Product ID
     *  **Status**: Active
-    <img src="uploads/4b967ea04a0eb336a551eaf502cd3fe6/Create_Reference_Lookups2.png" label="Reference Lookup Item" width="35%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69557760-0bc68e00-0f9f-11ea-92e3-fe2109220598.png" label="Reference Lookup Item" width="35%"/>
 
 9. Click **Save**
 10. Repeat steps 7 to 9 for each Manufacturer / Product Maker in the csv source file, changing the **Source Key** and **Target Key** values.
-    <img src="uploads/54926e669829549198c849fcc008b82d/Connection_Reference_Lookups.png" label="Connection Reference Lookups" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69557800-197c1380-0f9f-11ea-9de1-3e6be33fde67.png" label="Connection Reference Lookups" width="75%"/>
 
 
 
