@@ -51,7 +51,7 @@ In this use case, we will create Vault to Vault records to link a *source* vault
 6.  Select your vault owner as the **Authorized Connection User**.
 7.  Select **Save**.
 
-    <img src="https://user-images.githubusercontent.com/50919160/69556704-226be580-0f9d-11ea-82c3-470ad966c7cd.png"  label="workflowstep1" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/69556704-226be580-0f9d-11ea-82c3-470ad966c7cd.png"  label="workflowstep1" width="95%"/>
 
 8. From the **Actions** menu of the new connection record, select **Download Connection File**
 
