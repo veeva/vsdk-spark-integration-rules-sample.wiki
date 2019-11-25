@@ -239,5 +239,5 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 
 ### Data Sync
 
-- [Run the project](./Int-Rules-Run-the-Project) provides details of how to run the project.
-- [Code logic](./Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
+- [Run the project](https://github.com/veeva/vsdk-spark-integration-rules-sample/wiki/Int-Rules-Run-the-Project) provides details of how to run the project.
+- [Code logic](https://github.com/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
