@@ -7,7 +7,7 @@ This project involves creating a record in the source vault that then creates a 
 ### Source Vault:
 1.  In the **source** vault, select the **Warranty** tab and  **Create** a new record.      
 
-    <img src="uploads/bff2e32c6668f67da5f58ea317a71633/Veeva_Vault_Create_Warranty.png"  label="step1" width="70%">
+    <img src="https://user-images.githubusercontent.com/50919160/69558323-ea19d680-0f9f-11ea-873d-0639d44b71c1.png"  label="step1" width="70%">
 
 2.  Enter values in the following fields:
     *  **Customer Name** e.g. John Smith
@@ -17,12 +17,12 @@ This project involves creating a record in the source vault that then creates a 
     *  **Cover Start Date** e.g. Today
     *  **Warranty Period** e.g. 5 Years
 
-    <img src="uploads/daea9a376480a3469440782bd6dd199f/2019_09_23_11_47_21_Veeva_Vault_Add_Warranty_Details.png"  label="step2" width="75%">
+    <img src="https://user-images.githubusercontent.com/50919160/69558436-1fbebf80-0fa0-11ea-982c-ab67485a0e62.png"  label="step2" width="75%">
 
 3.  Click  **Save**.
 4.  On the new *Warranty* record, click the gear symbol and select the **Send Warranty** user action.
 
-    <img src="uploads/2081f516a20b2ab60e954a4a166eccfc/Veeva_Vault_Send_Warranties.png"  label="step4" width="80%">
+    <img src="https://user-images.githubusercontent.com/50919160/69558487-3c5af780-0fa0-11ea-819d-ec18e6d686e2.png"  label="step4" width="80%">
 
 The record will then be sent to the target Vault.
 
@@ -41,7 +41,7 @@ The record will then be sent to the target Vault.
     *  **Integration Status** - Hardcoded in Java SDK code
     *  **Originating Warranty** - [Link formula field](https://vaulthelp2.vod309.com/wordpress/admin-user-help/admin-basics/vault-formula-reference-guide/#other_functions) to the Source Vault record
 
-    <img src="uploads/4e2546c4c94b1666f04cf3d74d2b44ac/Target_Claims_Warranties.png"  label="step3" width="50%">
+    <img src="https://user-images.githubusercontent.com/50919160/69558533-4da40400-0fa0-11ea-8b2c-80bc7d36cdec.png"  label="step3" width="50%">
 
 ---
 
