@@ -1,0 +1,26 @@
+## [Home](../wiki/Home)
+* [Introduction](../wiki/Home/#introduction)
+* [Business Use Cases](../wiki/Home/#business-use-cases)
+* [Setup](../wiki/Home/#setup)
+    * [Create Connections](../wiki/Home/#create-connections)
+    * [Import Vault Packages](../wiki/Home/#import-vault-packages)
+    * [Create Queues](../wiki/Home/#create-queues)
+    * [Create Integration Rules](../wiki/Home/#create-integration-rules)
+    * [Create Reference Lookups](../wiki/Home/#create-reference-lookups)
+
+## Integration Rules Example
+
+* [Run the Project](/veeva/vsdk-spark-integration-rules-sample/wiki/Int-Rules-Run-the-Project)
+* [Source Message Action](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages)
+    * [Incoming Data](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages#parsing-the-incoming-data)
+    * [Spark Message Creation](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages#spark-messages-and-the-outbound-queue)
+    * [Post-processing](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages#post-processing-of-the-incoming-data)
+* [Target Message Processing](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing)
+    * [Message Processor](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#message-processor-and-the-inbound-queue)
+    * [Process the Message](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#processing-the-message-items)
+    * [Extract and Transform](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#extract-and-transform-records)
+        * [Retrieve Integration Rules](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#[retrieve-integration-rules)
+        * [Query Data from Source](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#query-data-from-source)
+        * [Map via rules](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#map-via-integration-rules)
+    * [Save to Target](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing#save-to-target)
+
