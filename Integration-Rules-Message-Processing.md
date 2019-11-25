@@ -49,17 +49,17 @@ public class vSDKIntRuleMessageProcessor implements MessageProcessor {
 	
     public void execute(MessageContext context) {
     	
-    	//Processes a message from the queue
-    	//Here we want to grab non-empty messages and make sure that the message has a `vsdk_warranty__c` attribute.
+        //Processes a message from the queue
+        //Here we want to grab non-empty messages and make sure that the message has a `vsdk_warranty__c` attribute.
         //Once a record is found, an HTTP callback is made to the source vault to grab data from the source record.
         //This queried information is added to the target record.
         //After it is updated, an API record update to sent to the source vault to update the `integration_status__c`:
         //     `successfully_processed__c` - if the query and update are successful
         //     `processing_failed__c`       - if the query or update are unsuccessful
-		Message message = context.getMessage();
-		if (!message.getMessageItems().isEmpty() &&
+        Message message = context.getMessage();
+        if (!message.getMessageItems().isEmpty() &&
             message.getAttribute("object", MessageAttributeValueType.STRING).toString().contains("vsdk_warranty__c")) {
-			intRulesETLWarrantiesMessage(message, context);
+                intRulesETLWarrantiesMessage(message, context);
         }
     }
     ...
