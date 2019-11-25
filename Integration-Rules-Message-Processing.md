@@ -80,43 +80,43 @@ Since the _Claims Warranty_ records have a `source_record__c` field that points 
 public static void intRulesETLWarrantiesMessage(Message message, MessageContext context) {
 
 ...
-	//Retrieve all items in the Message and put them in a Map.
-	//The map is used to determine if the code wasn't able to find existing records.
-	for (String sourceRecordId : message.getMessageItems()) {
-		incomingMessageMap.put(sourceRecordId, "true");
-		logService.info("Incoming message item: " + sourceRecordId);
-	}
+    //Retrieve all items in the Message and put them in a Map.
+    //The map is used to determine if the code wasn't able to find existing records.
+    for (String sourceRecordId : message.getMessageItems()) {
+        incomingMessageMap.put(sourceRecordId, "true");
+        logService.info("Incoming message item: " + sourceRecordId);
+    }
 
-	//Query to see any incoming IDs match to any existing vsdk_claims_warranty__c records.
-	String query = "select id, source_record__c from " + destinationObject
-			+ " where source_record__c contains ('" + String.join("','", incomingMessageMap.keySet())  + "')";
-	QueryResponse queryResponse = queryService.query(query);
+    //Query to see any incoming IDs match to any existing vsdk_claims_warranty__c records.
+    String query = "select id, source_record__c from " + destinationObject
+                  + " where source_record__c contains ('" + String.join("','", incomingMessageMap.keySet())  + "')";
+    QueryResponse queryResponse = queryService.query(query);
 
-	logService.info("Query: " + query);
+    logService.info("Query: " + query);
 
-	queryResponse.streamResults().forEach(qr -> {
-		String id = qr.getValue("id", ValueType.STRING);
-		String source_id = qr.getValue("source_record__c", ValueType.STRING);
-		logService.info("Found existing record with ID: " + id);
+    queryResponse.streamResults().forEach(qr -> {
+        String id = qr.getValue("id", ValueType.STRING);
+        String source_id = qr.getValue("source_record__c", ValueType.STRING);
+        logService.info("Found existing record with ID: " + id);
 
-		// Add the existing record to be extracted, transformed and loaded
-		Record recordUpdate = recordService.newRecordWithId(destinationObject, id);
-		etlMessageMap.put(source_id, recordUpdate);
+        // Add the existing record to be extracted, transformed and loaded
+        Record recordUpdate = recordService.newRecordWithId(destinationObject, id);
+        etlMessageMap.put(source_id, recordUpdate);
 
-		// Remove the record from the incoming map so it doesn't get recreated
-		incomingMessageMap.remove(source_id);
-	});
-	queryResponse = null;
+        // Remove the record from the incoming map so it doesn't get recreated
+        incomingMessageMap.remove(source_id);
+    });
+    queryResponse = null;
 
-	// Add the new records to be extracted, transformed and loaded
-	for (String key : incomingMessageMap.keySet()) {
-		Record newSparkRecord = recordService.newRecord(destinationObject);
-		newSparkRecord.setValue("source_vault__c", context.getRemoteVaultId().toString());
-		etlMessageMap.put(key, newSparkRecord);
-		logService.info("New incoming message item: " + key);
-	}
-	incomingMessageMap.clear();
-	...
+    // Add the new records to be extracted, transformed and loaded
+    for (String key : incomingMessageMap.keySet()) {
+        Record newSparkRecord = recordService.newRecord(destinationObject);
+        newSparkRecord.setValue("source_vault__c", context.getRemoteVaultId().toString());
+        etlMessageMap.put(key, newSparkRecord);
+        logService.info("New incoming message item: " + key);
+    }
+    incomingMessageMap.clear();
+    ...
 }
 ```
 #### Extract and Transform Records
@@ -126,13 +126,13 @@ Now that the `etlMessageMap` has been created and populated, we can initiate the
 ```java
 
 public static void intRulesETLWarrantiesMessage(Message message, MessageContext context) {
-	...
-	if (etlMessageMap.size() > 0) {
-		HttpCallouts.v2vIntRulesExtractAndTransformWarranties(etlMessageMap, context.getConnectionId(), destinationObject);
-		transformedRecordList.addAll(etlMessageMap.values());
-		etlMessageMap.clear();
-	}
-	...
+    ...
+    if (etlMessageMap.size() > 0) {
+        HttpCallouts.v2vIntRulesExtractAndTransformWarranties(etlMessageMap, context.getConnectionId(), destinationObject);
+        transformedRecordList.addAll(etlMessageMap.values());
+        etlMessageMap.clear();
+    }
+    ...
 }
 ```
 
@@ -143,10 +143,10 @@ You do not need to provide any additional login information when connecting Vaul
 ```java
 public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
 	
-	//This is a vault to vault Http Request to the connection `vsdk_connection_to_warranties`
-	HttpService httpService = ServiceLocator.locate(HttpService.class);
-	HttpRequest request = httpService.newHttpRequest("vsdk_connection_to_warranties");
-	...
+    //This is a vault to vault Http Request to the connection `vsdk_connection_to_warranties`
+    HttpService httpService = ServiceLocator.locate(HttpService.class);
+    HttpRequest request = httpService.newHttpRequest("vsdk_connection_to_warranties");
+    ...
 }
 ```
 
@@ -172,28 +172,28 @@ The end VQL query is in the form of:
 
 ```java
 public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
-	...
-	// Instantiate the Integration Rule Service
-	IntegrationRuleService integrationRuleService = ServiceLocator.locate(IntegrationRuleService.class);
+    ...
+    // Instantiate the Integration Rule Service
+    IntegrationRuleService integrationRuleService = ServiceLocator.locate(IntegrationRuleService.class);
 
-	// Create a query from the query object/fields for the configured
-	// Integration Rule, i.e. "warranty_int_rule_1__c"
-	//
-	String query = "";
-	Collection<IntegrationRule> intRules = (integrationRuleService.getIntegrationRules(connectionId));
-	for (Iterator<IntegrationRule> intRulesiterator = intRules.iterator(); intRulesiterator.hasNext();) {
-	    IntegrationRule intRuleResult = intRulesiterator.next();
-            String intRuleName = intRuleResult.getName();
-            // Process the rule if the rule exists and has a status of active.
-            Boolean intRuleIsActive = intRuleResult.isActive();
-            if ((intRuleName.equals("warranty_int_rule_1__c")) && (intRuleIsActive)) {
-                String queryObject = intRuleResult.getFieldRules().iterator().next().getQueryObject();
-                Collection<String> queryFields = intRuleResult.getQueryFields(queryObject); // i.e. "vsdk_warranty__c"
-                query =  "SELECT "
-                        + String.join(",", queryFields)
-                        + ", (SELECT name__v, period_in_months__c from warranty_period__cr)"
-                        + " SELECT " + queryObject
-                        + " WHERE id CONTAINS ('" + String.join("','", recordsToExtractAndTransform.keySet()) + "')";
+    // Create a query from the query object/fields for the configured
+    // Integration Rule, i.e. "warranty_int_rule_1__c"
+    //
+    String query = "";
+    Collection<IntegrationRule> intRules = (integrationRuleService.getIntegrationRules(connectionId));
+    for (Iterator<IntegrationRule> intRulesiterator = intRules.iterator(); intRulesiterator.hasNext();) {
+        IntegrationRule intRuleResult = intRulesiterator.next();
+        String intRuleName = intRuleResult.getName();
+        // Process the rule if the rule exists and has a status of active.
+        Boolean intRuleIsActive = intRuleResult.isActive();
+        if ((intRuleName.equals("warranty_int_rule_1__c")) && (intRuleIsActive)) {
+            String queryObject = intRuleResult.getFieldRules().iterator().next().getQueryObject();
+            Collection<String> queryFields = intRuleResult.getQueryFields(queryObject); // i.e. "vsdk_warranty__c"
+            query =  "SELECT "
+                    + String.join(",", queryFields)
+                    + ", (SELECT name__v, period_in_months__c from warranty_period__cr)"
+                    + " SELECT " + queryObject
+                    + " WHERE id CONTAINS ('" + String.join("','", recordsToExtractAndTransform.keySet()) + "')";
 	...
 }
 ```
@@ -206,15 +206,15 @@ When the `HttpRequest` response from the source vault is received, it can be par
 
 ```java
 public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
-	...
-	//The configured connection provides the full DNS name. 
-	//For the path, you only need to append the API endpoint after the DNS.
-	//The query endpoint takes a POST where the BODY is the query itself.
-	request.setMethod(HttpMethod.POST);
-	request.appendPath("/api/v19.3/query");
-	request.setHeader("Content-Type", "application/x-www-form-urlencoded");
-	request.setBodyParam("q", query);
-	...
+    ...
+    //The configured connection provides the full DNS name. 
+    //For the path, you only need to append the API endpoint after the DNS.
+    //The query endpoint takes a POST where the BODY is the query itself.
+    request.setMethod(HttpMethod.POST);
+    request.appendPath("/api/v19.3/query");
+    request.setHeader("Content-Type", "application/x-www-form-urlencoded");
+    request.setBodyParam("q", query);
+    ...
 }
 ```
 
