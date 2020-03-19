@@ -7,6 +7,8 @@ The **vsdk-spark-integration-rules-sample** project covers the use of Spark Mess
 * Setup of the necessary Vault to Vault components
     * Vault _Connection_ records
     * Vault _Queues_ for the inbound and outbound Spark Messages
+    * Vault Connection _Integrations_ to organize an integration business process
+    * Vault Integration _Integration Points_ to organize full round-trip step in an integration
     * Vault MDL for the Integration Rules
     * Various Vault components for the sample project
     * Vault Reference Lookups
@@ -15,23 +17,24 @@ The **vsdk-spark-integration-rules-sample** project covers the use of Spark Mess
 
 **You will need two sandbox vaults to run through this project.**
 
+### Business Use Case
 
-### Business Use Cases
+#### Connected Data
 
-#### Data Sync
+A user needs to share data from a **Warranty** record in one source vault to a **Claims Warranty** record in another target vault. The data sharing should be started manually by the user by running the user action **Send Warranty**.
 
-A user needs to sync data from a **Warranty** record in one source vault to a **Claims Warranty** record in another target vault. The data sync should be synced manually by the user by running the user action **Send Warranty**.
-
-The user needs to be able to tell if a data sync is successful from the source and target vault through the use of a _Integration Status_ field.
+The user needs to be able to tell if a data share is successful from the source and target vault through the use of a _Integration Status_ field.
 
 ## **Setup**
 
-There are five main steps to setup this project for use.
-1.  Create _Connection_ records in the source and target vaults that link them together.
-2.  Import the _vault packages_ to create necessary components. 
-3.  Create the Spark Message _Queues_.
-4.  Load the _MDL_ integration rules.
-5.  Create the vault _Reference Lookups_.
+There are seven main steps to setup this project for use.
+1.  Create and configure _Connection_ records in the source and target vaults that link them together.
+1.  Import the _Vault Packages (VPKs)_ to create necessary components. 
+1.  Create and configure the Spark Message _Queues_.
+1.  Create and configure Integrations
+1.  Create and configure Integration Points
+1.  Load the _MDL_ integration rules.
+1.  Create and configure the vault _Reference Lookups_.
 
 The project contains separate vault packages (VPK) in the "deploy-vpk" directory with the necessary Objects and Vault Java SDK code. One is for your *source* vault - the vault where you want to send messages from - and the second one is for your *target* vault - the vault where you want the messages to be delivered.
 
@@ -44,135 +47,255 @@ In this use case, we will create Vault to Vault records to link a *source* vault
 #### First, in the source vault
 
 1.  Log in and navigate to **Admin** > **Connections** tab > **Connections** and click **Create**
-2.  Choose the **Vault to Vault** connection type. Select **Continue**.
-3.  Enter **Connection to Warranties** in the **Name** field. 
-4.  Enter **vsdk_connection_to_warranties** in the **API Name** field. 
-5.  Enter your target vault's ID in the **Remote Vault Id** field. 
-6.  Select your vault owner as the **Authorized Connection User**.
-7.  Select **Save**.
+1.  Choose the **Vault to Vault** connection type. Select **Continue**.
+1.  Enter **Connection to Warranties** in the **Name** field. 
+1.  Enter **vsdk_connection_to_warranties** in the **API Name** field. 
+1.  Select your vault owner as the **Authorized Connection User**.
+1.  Select **Save**.
 
-    <img src="https://user-images.githubusercontent.com/50919160/69556704-226be580-0f9d-11ea-82c3-470ad966c7cd.png"  label="workflowstep1" width="95%"/>
+    <img src="uploads/2d18c3a2f688b5d90effdb02ffe90b9a/Veeva_Vault_Admin_Connections.png"  label="workflowstep1" width="75%"/>
 
 8. From the **Actions** menu of the new connection record, select **Download Connection File**
 
     *  This connection file is uploaded into the target vault to authorize a connection back to the source vault.
 
-    ![actionsMenu](https://user-images.githubusercontent.com/50919160/69557030-cfdef900-0f9d-11ea-9eeb-1f1f3d7ebf76.png)
+    <img src="uploads/ac84ace576c8e424a35af238b5c12f0d/Download_Connection_File.png"  label="Download Connection File"/>
 
 #### Next, in the target vault
 
 1.  Log in and navigate to **Admin** > **Connections** tab > **Connections** and click **Create**
-2.  Choose the **Vault to Vault** connection type. Select **Continue**.
-3.  Enter **Connection to Warranties** in the **Name** field. 
-4.  Enter **vsdk_connection_to_warranties** in the **API Name** field. 
-5.  Select your vault owner as the **Authorized Connection User**.
-6.  Select **Save**.
-7. From the **Actions** menu of the new connection record, select **Connect from File**
-8. At the prompt, select **Choose** and locate the connection file you downloaded from your source vault.
-9. Select **Continue**.
+1.  Choose the **Vault to Vault** connection type. Select **Continue**.
+1.  Enter **Connection to Warranties** in the **Name** field. 
+1.  Enter **vsdk_connection_to_warranties** in the **API Name** field. 
+1.  Select your vault owner as the **Authorized Connection User**.
+1.  Click **Save**.
+1. From the **Actions** menu of the new connection record, select **Connect from File**
+1. At the prompt, select **Choose** and locate the connection file you downloaded from your source vault.
+1. Click **Continue**.
+
+#### Last, Approve the Connections
+
+To Activate the Connection between your two Vaults you must Approve the Connection on both Vaults.
+
+1. Log into your Source Vault
+1. Navigate to **Admin** > **Connections**
+1. Click on your newly created Connection (It should be called _Connection to Warranties_
+1. At the top in green is a prompt (see screen shot), click on the **Complete** button
+1. In popup select the **Approve Connection** radio button, and click the **Complete** button
+1. Repeat steps 1 through 5 on your Target Vault
+
+<img src="uploads/97724730bd559a4d1753f8cddc29c5be/Approve_Connection.png"  label="Approve Connection" />
+
+<img src="uploads/18e623d598c74954f3c8c65f42f34d5a/Approve_Modal.png"  label="Approve Connection"/>
 
 After a successful upload of the connection file, the connections in both vaults should have a Lifecycle State of "Active" and the "Remote Vault Details" section should be populated.
 
 The connection between vaults is now validated and ready for use!
 
-
 ### **Import Vault Packages**
 
 The VPKs need to be deployed to your vault prior to debugging these use cases. 
 
-#### First, you need to download the project
+#### First, you need to download the project (TODO: ST: I don't think we need to do this)
 
-1.  Clone or download the sample Maven project [vSDK Spark Integration Rules Sample](https://github.com/veeva/vsdk-spark-integration-rules-sample) from GitHub.
-2.  Run through the [Getting Started](https://developer.veevavault.com/sdk/#Getting_Started) guide to set up your deployment environment.
+**TODO** Update link to project on GitHub
 
+1. Clone or download the sample Maven project [vSDK Spark Integration Rules Sample](https://github.com/veeva/vsdk-spark-integration-rules-sample) from GitHub.
+1. Run through the [Getting Started](https://developer.veevavault.com/sdk/#Getting_Started) guide to set up your deployment environment.
+
+#### **Source vault** - deploy the required components
+
+1. Navigate to **Admin** > **Settings**
+1. Click the **Edit** button in the upper right
+1. In the **Configuration Management section**, ensure that the **Allow Inbound Packages** checkbox is checked
+1. Then navigate to **Admin** > **Deployment** > **Inbound Packages** and click **Import**.
+1. Select the following file:  
+
+    > **Object** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-integration-rules-source-components.vpk`.
+
+6.  From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all code components in the package.  
+7.  Review the prompts to deploy the package. You will receive an email when the deployment is complete.
+Once the packages have been deployed, you will want to review the configuration and understand the normal behavior so you can observe the effects of the sample code. Any warnings in the deployment logs can be ignored.
 
 #### **Target Vault** - deploy the required code and components
 
-1.  In the **target** vault, log in and navigate to **Admin > Deployment > Inbound Packages** and click **Import**.
-2.  Select the following file: 
+1. Navigate to **Admin** > **Settings**
+1. Click the **Edit** button in the upper right
+1. In the *Configuration Management section**, ensure that the **Allow Inbound Packages** checkbox is checked
+1. Navigate to **Admin** > **Deployment** > **Inbound Packages** and click **Import**.
+1. Select the following file: 
 
     > **Object** components and **Message Processor** code:  `<PROJECT_DIRECTORY>\deploy-vpk\target-vault\vsdk-spark-integration-rules-target-components.vpk`
 
 3.  From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all components in the package.  
 4.  Review the prompts to deploy the package. You will receive an email when the deployment is complete.
 
-#### **Source vault** - deploy the required components
-
-1.  In the **source** vault, log in and navigate to **Admin > Deployment > Inbound Packages** and click **Import**.
-2.  Select the following file:  
-
-    > **Object** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-integration-rules-source-components.vpk`.
-
-3.  From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all code components in the package.  
-4.  Review the prompts to deploy the package. You will receive an email when the deployment is complete.
-Once the packages have been deployed, you will want to review the configuration and understand the normal behavior so you can observe the effects of the sample code. Any warnings in the deployment logs can be ignored.
-
 Below is a rundown of the included components.
 
 ##### Objects
 Source Vault:
--   **Warranty** (vsdk_warranty__c)
--   **Warranty Period** (warranty_period__c)
--   **Manufacturer** (manufacturer__c)
+- **Warranty** (vsdk_warranty__c)
+- **Warranty Period** (warranty_period__c)
+- **Manufacturer** (manufacturer__c)
+- **Integration Transaction** (integration_transaction__c)
 
 Target Vault:
--   **Claims Warranty** (vsdk_claims_warranty__c)
--   **Product Maker** (product_maker__c)
+- **Claims Warranty** (vsdk_claims_warranty__c)
+- **Product Maker** (product_maker__c)
+
+##### Object Actions
+Source Vault:
+- **Send Warranty** (vsdk_warranty__c.send_warranty__c)
 
 ##### Picklists
 
 Source Vault:
--   **Send to Claims Status** (send_to_claims_status__c)
+- **Send to Claims Status** (send_to_claims_status__c)
+- **Transaction Status** (transaction_status__c)
 
 Target Vault:
--   **Integration Status** (integration_status__c)
+- **Integration Status** (integration_status__c)
 
 ##### Tabs
 Source Vault:
--  **Warranties** (warranties__c)
+- **Warranties** (warranties__c)
 
 Target Vault:
--  **Claims Warranties** (claims_warranties__c)
+- **Claims Warranties** (claims_warranties__c)
+
+##### Page Layouts
+Source Vault:
+- **Integration Transaction Detail Page Layout** (integration_transaction_detail_page_layo__c)
+- **Warranty Period Detail Page Layout** (warranty_period_detail_page_layout__c)
+- **Manufacturer Detail Page Layout** (manufacturer_detail_page_layout__c)
+- **Warranty Detail Page Layout** (warranty_detail_page_layout__c)
+
+Target Vault:
+- **Product Maker Detail Page Layout** (product_maker_detail_page_layout__c)
+- **Claims Warranty Detail Page Layout** (claims_warranty_detail_page_layout__c)
 
 ##### Code
 Source Vault:
--  vSDK Record Action: com.veeva.vault.custom.actions.vSdkSendWarrantyUserAction.java
+- Record Action: com.veeva.vault.custom.actions.vSdkSendWarrantyUserAction.java
 
 Target Vault:
--  Message Processor:    com.veeva.vault.custom.processors.vSDKIntRuleMessageProcessor.java
-
+- Message Processor:  com.veeva.vault.custom.processors.vSDKIntRuleMessageProcessor.java
+- User Defined Class: com.veeva.vault.custom.udc.vSDKIntRulesETLWarranties
+- User Defined Class: com.veeva.vault.custom.udc.vSDKIntRulesHelper
 
 ### **Create Queues**
 A **Queue** on each of the target and source vaults needs to be configured to utilize the Spark messaging functionality. These queues will handle messages that are produced via the Vault Java SDK `Message` and `QueueService`.
 
+![Queue_Config](uploads/c0f6ea2185bc0cbabe80cfbed11d3bee/Queue_Config.png)
+
 #### Target Vault Queue
 
 1.  The target vault queue needs to be configured first.
-2.  In the **target** vault, log in and navigate to **Admin > Configuration > Queue Setup > Queues** and click **Create**.
+2.  In the **target** vault, log in and navigate to **Admin** > **Configuration** > ***Queue Setup** > **Queues** and click **Create**.
 3.  Set the following values:
     *  **Label**: vSDK Warranty In Queue
     *  **Name**: vsdk_warranty_in_queue
     *  **Queue Type**: Inbound
     *  **Message Processor**: com.veeva.vault.custom.processors.vSDKIntRuleMessageProcessor
-    *  **Message Processor User**: your Vault Owner user.
+    *  **Message Processor User**: &lt;Vault Owner&gt;
 4. Click **Save**
 5. On the new Queue, scroll down to the **Queue Connections** section and click **Create**.
 6. Select the **vsdk_connection_to_warranties** and click **Save**.
 
-
 #### Source Vault Queue
 
 1.  The source vault queue needs to be configured second.
-2.  In the **source** vault, log in and navigate to **Admin > Configuration > Queue Setup > Queues** and click **Create**.
-3.  Set the following values:
+1.  In the **source** vault, log in and navigate to **Admin** > **Configuration** > **Queue Setup** > **Queues** and click **Create**.
+1.  Set the following values:
     *  **Label**: vSDK Warranty Out Queue
     *  **Name**: vsdk_warranty_out_queue
     *  **Queue Type**: Outbound
-4. Click **Save**
-5. On the new Queue, scroll down to the **Queue Connections** section and click **Create**.
-6. Select the **vsdk_connection_to_warranties**.
-7. For **Deliver to Queue**, select the **vsdk_warranty_in_queue__c**.
-8.  Click **Save**.
+1. Click **Save**
+1. On the new Queue, scroll down to the **Queue Connections** section and click **Create**.
+1. Select the **vsdk_connection_to_warranties**.
+1. For **Deliver to Queue**, select the **vsdk_warranty_in_queue__c**.
+1.  Click **Save**.
+
+### **Create Integration**
+
+Integrations are a way to organize the business process supported by the Spark integration.  It gives non-coders insight into the configuration and goals of an integrations. It is recommended to use descriptive naming that indicates to a non-technical viewer what an integration is used for.
+
+#### **Source Vault** - Create the 'Warranties' integration
+
+1. Navigate to **Admin** > **Connections**
+1. Select the **Connection** you created earlier called 'Connection to Warranties'
+1. Expand the **Integrations section** and click the **Create** button.
+1. Set the following values
+   * **Name**: Warranties
+   * **Integration API Name**: warranties__c
+   * **Status**: Active
+1. Click **Save**
+
+![Source_-_Create_Integration](uploads/8673ce81571201e266979b84641ac887/Source_-_Create_Integration.png)
+
+#### **Target Vault** - Create the Warranties integration
+
+1. Navigate to **Admin** > **Connections**
+1. Select the **Connection** you created earlier called 'Connection to Warranties'
+1. Expand the **Integrations section** and click the **Create** button.
+1. Set the following values
+   * **Name**: Warranties
+   * **Integration API Name**: warranties__c
+   * **Status**: Active
+1. Click **Save**
+
+### **Create Integration Points**
+
+Integration points are a way to organize a complete round trip of data flows.  There are multiple Integration Points for each Integration.  This gives a non-coder user insight into some of the details of an Integration.
+
+#### **Source Vault** - Create the outbound Integration Point
+
+1. Navigate to **Admin** > **Connections**
+1. Select the **Connection** you created earlier called 'Connection to Warranties'
+1. Expand the **Integration section** and click on the 'Warranties' **Integration** you just created
+1. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections
+   * **Note**: There is no Inbound Integration Point configured on the Source system.  In this demo data only flows outbound from the source system with no inbound messages.  One way integration.
+1. Click the **Create** button in the **Integration Points - Outbound** section.
+1. Set the following values
+   * **Name**: Send Warranty
+   * **Integration Point API Name**: send_warranty_c
+   * **Description**: Send Warranty Record
+   * **Status**: Active
+1. Click **Save**
+
+![Configure_Integration_Points](uploads/444a078ea1a8484b793b2a3286c45133/Configure_Integration_Points.png)
+
+#### **Target Vault**
+
+For the Target Vault we will setup Inbound and Outbound Connections to support the full round trip required to share data and update the Source Vault.
+
+##### Configure Outbound
+
+1. Navigate to **Admin** > **Connections**
+1. Select the **Connection** you created earlier on the source system.
+1. Expand the **Integration section** and click on the “Warranties” **Integration** you just created
+1. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections.
+1. Click the **Create** button in the **Integration Points - Outbound** section.
+1. Set the following values
+   * **Name**: Sample Outbound
+   * **Integration Point API Name**: sample_outbound
+   * **Description**: Sample Outbound
+   * **Status**: Active
+1. Click **Save**
+
+##### Configure Inbound
+
+1. Navigate to **Admin** > **Connections**
+1. Select the **Connection** you created earlier on the source system.
+1. Expand the **Integration section** and click on the “Warranties” **Integration** you just created
+1. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections.
+1. Click the **Create** button in the **Integration Points - Inbound** section.
+1. Set the following values
+   * **Name**: Receive Warranty
+   * **Integration Point API Name**: receive_warranty__c
+   * **Description**: Receive Warranty Record
+   * **Status**: Active
+1. Click **Save**
 
 ### **Create Integration Rules**
 
@@ -181,10 +304,10 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 1.  Open Postman
 2.  Click **Manage Environments** icon in the upper right corner of the Postman app and either add a **new** or **edit** an existing environment for your Vault.
 
-    <img src="https://user-images.githubusercontent.com/50919160/69557179-103e7700-0f9e-11ea-9c58-d8db2c8b140e.png"  label="Postman Manage Environments Button" width="30%"/>
+    <img src="uploads/04506c5ac436a89506a8515a11bcd97f/Postman_Manage_Envs_Button.png"  label="Postman Manage Environments Button" width="30%"/>
 3.  Populate the environment variables as shown below, entering your Vault specific values in the **CURRENT VALUE** fields, then apply the changes :
 
-    <img src="https://user-images.githubusercontent.com/50919160/69557300-42e86f80-0f9e-11ea-9e81-00f7e46dd687.png"  label="Postman Environment Settings" width="75%"/>
+    <img src="uploads/b3ce78351ac85cfe16bad589f5fbc241/Postman_Environment_Settings.png"  label="Postman Environment Settings" width="75%"/>
 
 4.  In the dropdown menu select **File > Import...**
 5.  Choose the following file: 
@@ -197,7 +320,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 9.  Click on the **Send** button in the upper right corner, to obtain a Session ID, which automatically gets populated into an Environment Variable.
 10.  Under the project **spark-integration-rules-create-mdl-sample**, click on the action **Execute MDL (RECREATE) Integration rule warranty_int_rule_1__c** to select it. 
 11.  Now click **Body** to show the MDL statement used to create the Integrationrule, as shown:
-     <img src="https://user-images.githubusercontent.com/50919160/69557570-bdb18a80-0f9e-11ea-86a3-d577b743b04a.png"  label="MDL Create Integration Rule" width="75%"/>
+     <img src="uploads/614c6ae13ca153acbabad4f304f36f88/Postman_Create_Integration_Rule.png"  label="MDL Create Integration Rule" width="75%"/>
 12.  Click on the **Send** button in the upper right corner, to POST the MDL request to create the integration rule.
 
 ### **Create Reference Lookups**
@@ -208,7 +331,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 3.  Click the gear icon and select **Export CSV**.
 4.  Store the source CSV File as it will contain the **Manufacturers** object records including the **ID** fields, and will look something like the image shown, but with different IDs:
 
-    <img src="https://user-images.githubusercontent.com/50919160/69557614-d0c45a80-0f9e-11ea-827a-0bf0f8619993.png"  label="Source Manufacturers CSV" width="30%"/>
+    <img src="uploads/2fad5dd6177ccc93d846f78c4b21848a/Source_Manufacturers_CSV.png"  label="Source Manufacturers CSV" width="30%"/>
 
 #### **Populate Reference Lookups in the Target**
 
@@ -218,7 +341,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 4.  Set the following values:
     *  **Select Reference Lookup Type**: Object
     *  **Select Target Object**: product_makers__c
-    <img src="https://user-images.githubusercontent.com/50919160/69557660-e46fc100-0f9e-11ea-9353-4ba5b713451f.png" label="Create Reference Lookup" width="35%"/>
+    <img src="uploads/c0d7ee31d7fa5389d65a4283a65ffd12/Create_Reference_Lookups.png" label="Create Reference Lookup" width="35%"/>
 
 5.  Click **Continue**
 6.  Set the **Target Key Field** to **ID (id)**
@@ -227,17 +350,15 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
     *  **Source Key**: Your ID field from the Source CSV file
     *  **Target Key**: The ID associated to the Source Product ID
     *  **Status**: Active
-    <img src="https://user-images.githubusercontent.com/50919160/69557760-0bc68e00-0f9f-11ea-92e3-fe2109220598.png" label="Reference Lookup Item" width="35%"/>
+    <img src="uploads/4b967ea04a0eb336a551eaf502cd3fe6/Create_Reference_Lookups2.png" label="Reference Lookup Item" width="35%"/>
 
 9. Click **Save**
 10. Repeat steps 7 to 9 for each Manufacturer / Product Maker in the csv source file, changing the **Source Key** and **Target Key** values.
-    <img src="https://user-images.githubusercontent.com/50919160/69557800-197c1380-0f9f-11ea-9de1-3e6be33fde67.png" label="Connection Reference Lookups" width="75%"/>
-
-
+    <img src="uploads/54926e669829549198c849fcc008b82d/Connection_Reference_Lookups.png" label="Connection Reference Lookups" width="75%"/>
 
 ## **Next Steps**
 
 ### Data Sync
 
-- [Run the project](/veeva/vsdk-spark-integration-rules-sample/wiki/Int-Rules-Run-the-Project) provides details of how to run the project.
-- [Code logic](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
+- [Run the project](/Int-Rules-Run-the-Project) provides details of how to run the project.
+- [Code logic](/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
