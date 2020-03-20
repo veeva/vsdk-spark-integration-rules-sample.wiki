@@ -321,7 +321,7 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 9.  Click on the **Send** button in the upper right corner, to obtain a Session ID, which automatically gets populated into an Environment Variable.
 10.  Under the project **spark-integration-rules-create-mdl-sample**, click on the action **Execute MDL (RECREATE) Integration rule warranty_int_rule_1__c** to select it. 
 11.  Now click **Body** to show the MDL statement used to create the Integrationrule, as shown:
-     <img src="uploads/614c6ae13ca153acbabad4f304f36f88/Postman_Create_Integration_Rule.png"  label="MDL Create Integration Rule" width="75%"/>
+     <img src="https://user-images.githubusercontent.com/60440990/77179036-2a3c2200-6a85-11ea-8e35-73deef3c8d01.png"  label="MDL Create Integration Rule" width="75%"/>
 12.  Click on the **Send** button in the upper right corner, to POST the MDL request to create the integration rule.
 
 ### **Create Reference Lookups**
