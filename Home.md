@@ -96,9 +96,7 @@ The connection between vaults is now validated and ready for use!
 
 The VPKs need to be deployed to your vault prior to debugging these use cases. 
 
-#### First, you need to download the project (TODO: ST: I don't think we need to do this)
-
-**TODO** Update link to project on GitHub
+#### First, you need to download the project
 
 1. Clone or download the sample Maven project [vSDK Spark Integration Rules Sample](https://github.com/veeva/vsdk-spark-integration-rules-sample) from GitHub.
 1. Run through the [Getting Started](https://developer.veevavault.com/sdk/#Getting_Started) guide to set up your deployment environment.
