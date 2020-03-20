@@ -2,32 +2,40 @@ In the Integration Rules scenario, Vault Spark allows developers to use the Vaul
 
 This page covers how to receive the messages in the *target* vault and process then using *integration rules*.
 
-The Vault Java SDK `QueueService`, `RecordService` and `IntegrationRuleService` interfaces are used to implement this functionality.
+The Vault Java SDK `QueueService`, `RecordService`, `Integration `, `IntegrationRuleService`, `HttpService`, and `QueryService` interfaces are used to implement this functionality.
 
 For full details on the interfaces and methods used, please review the [Javadocs](https://repo.veevavault.com/).
 
-Details of how to create the Spark Messages in the *source* vault are covered in the page [Integration Rules Source Messages](/veevavaultdevsupport/vsdk-spark-integration-rules-sample/wikis/integration-rules-source-messages).
+Details of how to create the Spark Messages in the *source* vault are covered in the page [Integration Rules Source Messages](./Integration-Rules-Source-Messages).
 
 ## Code Logic
 
-Once the [vSDKSendWarrantyUserAction](/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSdkSendWarrantyUserAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
+Once the [vSDKSendWarrantyUserAction](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKSendWarrantyUserAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
 
 The `MessageProcessor` then processes the messages by retrieving the integration rules, making an `HttpService` callouts to the source vault to query for more information, transforming the field data and then creating a record in the target vault.
 
-In this example, [vSDKIntRuleMessageProcessor](/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) contains the `intRulesETLWarrantiesMessage` method to process the inbound queue messages.
+In this example, [vSDKIntRuleMessageProcessor](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) contains the `intRulesETLWarrantiesMessage` method to process the inbound queue messages.
 
 ### Key Concepts - Target Vault
 
-* The [vSDKIntRuleMessageProcessor](/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_warranty_in_queue__c`.
+* There are 3 classes, the processor class and two User Defined Classes (UDC):
+   * The [vSDKIntRuleMessageProcessor](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_warranty_in_queue__c`.
+   * The [vSDKIntRulesHelper](https://test.com) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
+   * The [vSDKIntRulesETLWarranties](https://test.com) process the transformation using Integration Rules.
 * As a `Message` comes in, if an existing _Claims Warranty_ record exists in the target vault it will be updated, otherwise a new record will be created.
-   * Run a `QueryService` query to check for existing records in the target vault.
-       * The `Message` contains the source record ID
+   * Run a `QueryService` query to check for unprocessed records in the Integration Transaction object on the Source Vault.
+       * The `Message` contains the source record ID 
        * Target _Claims Warranty_ records have a `source_record__c` populated
-   * Run an `IntegrationRuleService` to retrieve integration rules for the `warranty_int_rule_1__c` rule, which can be used to construct a [VQL](https://developer.veevavault.com/vql) query to retrieve data from the source vault.
+   * Run an `IntegrationRuleService` to retrieve integration rules for the Connection using the getIntegrationRules method, which can be used to construct a [VQL](https://developer.veevavault.com/vql) query to retrieve data from the source vault.
+       * Create a map of incoming messages
+       * Check to make sure none of the objects already exist in the Target Vault
        * The source query fields are retrieve using the `getQueryFields` method
-       * Manually add the source query field `period_in_months__c` from the [related object](https://developer.veevavault.com/vql/#introduction-to-vault-relationship-queries) `warranty_period__cr`
-       * The source object is retrieve using the `getQueryObject` method for the first rule
+       * Create a query from the query object/fields for the configured Integration Rule, i.e. "warranty_int_rule_1__c"
        * The source record IDs are added to the query
+       * Set the records field values in the target vault using values in "fieldRuleResults"
+       * Get the resulting values for a row based on the evaluation of the rule against a json query response record
+       * Set any additional custom fields
+          * Manually add the source query field `period_in_months__c` from the [related object](https://developer.veevavault.com/vql/#introduction-to-vault-relationship-queries) `warranty_period__cr`
    * Run an `HttpService` callout from target to source vault to query for more data using the query constructed from the `IntegrationRuleService`
        * Evaluate the query response to return the field rule results for the Integration Rules
            * For each field rule response, update **target** fields using the value from the `getTargetField` method
@@ -46,117 +54,154 @@ If they have these attributes, the message is pushed into a custom `intRulesETLW
 ```java
 @MessageProcessorInfo()
 public class vSDKIntRuleMessageProcessor implements MessageProcessor {
-	
-    public void execute(MessageContext context) {
-    	
-        //Processes a message from the queue
-        //Here we want to grab non-empty messages and make sure that the message has a `vsdk_warranty__c` attribute.
-        //Once a record is found, an HTTP callback is made to the source vault to grab data from the source record.
-        //This queried information is added to the target record.
-        //After it is updated, an API record update to sent to the source vault to update the `integration_status__c`:
-        //     `successfully_processed__c` - if the query and update are successful
-        //     `processing_failed__c`       - if the query or update are unsuccessful
-        Message message = context.getMessage();
-        if (!message.getMessageItems().isEmpty() &&
-            message.getAttribute("object", MessageAttributeValueType.STRING).toString().contains("vsdk_warranty__c")) {
-                intRulesETLWarrantiesMessage(message, context);
+
+    /**
+     * Main Spark v2v MessaageProcessor. It determines the Integration Point
+     * related to the message and call the appropriate Processing code
+     * which uses a combination of Integration Rules and SDK Logic
+     * @param context is the MessageProcessor context
+     */
+
+	public void execute(MessageContext context) {
+
+        //Processes a message from the queue which aren't blank
+    	Message incomingMessage = context.getMessage();
+        if (!incomingMessage.getMessageItems().isEmpty()) {
+
+            // Here we want to process messages specific to the different integration
+            // points. These message attributes are set in the user action
+            // "vSdkSendWarrantyUserAction" in the source Vault
+            String integrationPointApiName =
+                    incomingMessage.getAttribute("integration_point",
+                                                 MessageAttributeValueType.STRING);
+
+            switch(integrationPointApiName) {
+                case "receive_warranty__c":
+                    // Here we want to process the messages associated with the inbound
+                    // Integration Point "Receive Warranty". This is done in the method
+                    // "intRulesETLWarrantiesMessage"
+                    intRulesETLWarrantiesMessage(incomingMessage, context);
+                    break;
+                    // Add further case statements here if you wish to handle further
+                    // integration points
+            }
         }
     }
-    ...
-}
 ```
 
 #### Processing the Message Items
 
 Once the code has entered into the `intRulesETLWarrantiesMessage` method, the message items are parsed through and then the source record IDs are used to find existing _Claims Warranty_ records in the target vault.
 
-Since the _Claims Warranty_ records have a `source_record__c` field that points to a record ID in the source vault, incoming `Message` items from the source vault can be used to query against these records. This is because the incoming message has items that are set equal to the source vault's record ID.
+The code uses the `vSDKIntRulesHelper.getUnprocessedObjects()` method to get all unprocessed items from the Source Vault Integration Transaction object using a query against the records in that object.  The query uses the Status field in the Integration Transaction records to get all `pending_c` records.
 
-* If records are found, add them to a etlMessageMap `Map<String, Record>` that is used to update the target based on the integration rules.
-* If records are not found, add them to a etlMessageMap `Map<String, Record>`, but this time set the `source_record__c` field record ID in the source vault, so it can be identified if it's updated again in the future.
+* If records are found, add them to a `etlMessageMap Map<String,Record>` that is used to update the target based on the integration rules.
 
 
 ```java
-public static void intRulesETLWarrantiesMessage(Message message, MessageContext context) {
+	public static void intRulesETLWarrantiesMessage(Message message,
+                                                    MessageContext context) {
 
-...
-    //Retrieve all items in the Message and put them in a Map.
-    //The map is used to determine if the code wasn't able to find existing records.
-    for (String sourceRecordId : message.getMessageItems()) {
-        incomingMessageMap.put(sourceRecordId, "true");
-        logService.info("Incoming message item: " + sourceRecordId);
+        LogService logService = ServiceLocator.locate(LogService.class);
+        List<String> incomingMessageList = VaultCollections.newList();
+        String sourceVaultId = context.getRemoteVaultId();
+        String connectionId = context.getConnectionId();
+        String integrationPointApiName =
+                message.getAttribute("integration_point", MessageAttributeValueType.STRING);
+
+        StringBuilder logMessage = new StringBuilder();
+        logMessage.append("Processing integrationPointApiName: ").append(integrationPointApiName);
+        logService.info(logMessage.toString());
+
+        String connectionName = "vsdk_connection_to_warranties";
+        String sourceObject = "vsdk_warranty__c";
+
+        // Retrieve all items in the Message and put them in a Map.
+        // The map is used to determine if the code wasn't able to find existing records.
+        for (String sourceRecordId : message.getMessageItems()) {
+            incomingMessageList.add(sourceRecordId);
+            logMessage = new StringBuilder();
+            logMessage.append("Incoming message item: ").append(sourceRecordId);
+            logService.info(logMessage.toString());
+        }
+
+        // Check for items which haven't been migrated
+        // This uses a callback to the source vault for the object
+        // then add them to the incoming message list for processing
+        List<String> unprocessedList = vSDKIntRulesHelper.getUnprocessedObjects(
+                connectionName,
+                sourceObject,
+                integrationPointApiName);
+        incomingMessageList.addAll(unprocessedList);
+
+        vSDKIntRulesETLWarranties.process(
+                incomingMessageList,
+                sourceVaultId,
+                sourceObject,
+                connectionId,
+                connectionName,
+                integrationPointApiName);
     }
-
-    //Query to see any incoming IDs match to any existing vsdk_claims_warranty__c records.
-    String query = "select id, source_record__c from " + destinationObject
-                  + " where source_record__c contains ('" + String.join("','", incomingMessageMap.keySet())  + "')";
-    QueryResponse queryResponse = queryService.query(query);
-
-    logService.info("Query: " + query);
-
-    queryResponse.streamResults().forEach(qr -> {
-        String id = qr.getValue("id", ValueType.STRING);
-        String source_id = qr.getValue("source_record__c", ValueType.STRING);
-        logService.info("Found existing record with ID: " + id);
-
-        // Add the existing record to be extracted, transformed and loaded
-        Record recordUpdate = recordService.newRecordWithId(destinationObject, id);
-        etlMessageMap.put(source_id, recordUpdate);
-
-        // Remove the record from the incoming map so it doesn't get recreated
-        incomingMessageMap.remove(source_id);
-    });
-    queryResponse = null;
-
-    // Add the new records to be extracted, transformed and loaded
-    for (String key : incomingMessageMap.keySet()) {
-        Record newSparkRecord = recordService.newRecord(destinationObject);
-        newSparkRecord.setValue("source_vault__c", context.getRemoteVaultId().toString());
-        etlMessageMap.put(key, newSparkRecord);
-        logService.info("New incoming message item: " + key);
-    }
-    incomingMessageMap.clear();
     ...
 }
 ```
 #### Extract and Transform Records
 
-Now that the `etlMessageMap` has been created and populated, we can initiate the process of extracting data from the source vault, and using the integration rules to transforming into into a _Claims Warranty_ target vault record, which will later be saved to the target vault. The map contains the source record IDs as keys with the target record as their values. 
+Now that the `etlMessageMap` has been created and populated, we can initiate the process of extracting data from the source vault, and using the integration rules to transforming into into a _Claims Warranty_ target vault record, which will later be saved to the target vault. The map contains the source record IDs as keys with the target record as the values. 
 
 ```java
 
-public static void intRulesETLWarrantiesMessage(Message message, MessageContext context) {
-    ...
-    if (etlMessageMap.size() > 0) {
-        HttpCallouts.v2vIntRulesExtractAndTransformWarranties(etlMessageMap, context.getConnectionId(), destinationObject);
-        transformedRecordList.addAll(etlMessageMap.values());
-        etlMessageMap.clear();
-    }
-    ...
+  public static void process(List<String> incomingMessageList,
+                               String sourceVaultId,
+                               String sourceObject,
+                               String connectionId,
+                               String connectionName,
+                               String integrationPointApiName) {
+	...
+        if (etlMessageMap.size() > 0) {
+
+            v2vIntRulesETLWarrantiesFromMessageMap(etlMessageMap,
+                    connectionId,
+                    connectionName,
+                    sourceObject,
+                    destinationObject,
+                    integrationApiName,
+                    integrationPointApiName);
+        }
+
+	...
 }
 ```
 
-First, we configure the `HttpService` to make a `HttpRequest` against our configured Vault to Vault _Connection_, `vsdk_connection_to_warranties`. The API connection is authenticated via the _Authorized Connection User_ that is defined on the source vault's __Connection__ record. This will be used later to make a callback to the source vault to query for addition source data.
-
-You do not need to provide any additional login information when connecting Vault to Vault.
+First we need to instantiate the Integration Rules Service.  We then use the instantiated Integration Rules Service to get all Integration Rules for the Connection.  See the [newGetIntegrationRulesRequestBuilder Java Doc](https://repo.veevavault.com/javadoc/vault-sdk-api/19.3.2/docs/api/com/veeva/vault/sdk/api/integration/GetIntegrationRulesRequestBuilder.html) for additional options.
 
 ```java
-public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
-	
-    //This is a vault to vault Http Request to the connection `vsdk_connection_to_warranties`
-    HttpService httpService = ServiceLocator.locate(HttpService.class);
-    HttpRequest request = httpService.newHttpRequest("vsdk_connection_to_warranties");
-    ...
+    private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> recordsToETL,
+                                                               String connectionId,
+                                                               String connectionName,
+                                                               String sourceObject,
+                                                               String destinationObject,
+                                                               String integrationApiName,
+                                                               String integrationPointApiName) {
+        ...
+
+        // Instantiate the Integration Rule Service
+        IntegrationRuleService integrationRuleService
+                = ServiceLocator.locate(IntegrationRuleService.class);
+
+        // Get integration rules for this connection
+        GetIntegrationRulesRequest getIntegrationRulesRequest
+                = integrationRuleService.newGetIntegrationRulesRequestBuilder()
+                .withConnectionId(connectionId).build();
+        GetIntegrationRulesResponse getIntegrationRulesResponse
+                = integrationRuleService.getIntegrationRules(getIntegrationRulesRequest);	
+	...
 }
 ```
 
-The `HttpRequest` object works similar to other Java based HTTP request libraries. We can set the method, path, header, and body.
+##### Iterate through each Integration Rule
 
-For our path, we only have to append the API portion after the DNS - e.g., "/api/v19.1/query". The full DNS name is included by default when you create the request against the _Connection_ record.
-
-##### Retrieve Integration Rules
-
-Next we want to use `IntegrationRuleService` to retrieve details of the integration rules contained within the target vault. We will loop through these until the desired `IntegrationRule` object `warranty_int_rule_1__c` is found. This is the integration rule that was created via MDL during setup.
+Next, we need to iterate through each Integration Rule and get some details from the Warranty details on the Source Vault.  We will loop through these until the desired `IntegrationRule` object `warranty_int_rule_1__c` is found. This is the integration rule that was created via MDL during setup.
 
 Using the integration rules a [VQL query](https://developer.veevavault.com/vql/#introduction-to-vault-queries) will be dynamically created to return the source data. First the source object is retrieved from the integration rule, using the `getFieldRules().iterator().next().getQueryObject()`, which is used in the VQL `FROM` clause. Since all the field rules in this example contain the same source object, only one object is retrieved.
 
@@ -171,32 +216,45 @@ The end VQL query is in the form of:
 `SELECT name__v, customer_name__c, cover_start_date__c, extended_cover__c, manufacturer__c, (SELECT name__v, period_in_months__c FROM warranty_period__cr) FROM vsdk_warranty__c where id contains CONTAINS ('source_ids')`
 
 ```java
-public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
-    ...
-    // Instantiate the Integration Rule Service
-    IntegrationRuleService integrationRuleService = ServiceLocator.locate(IntegrationRuleService.class);
+    private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> recordsToETL,
+                                                               String connectionId,
+                                                               String connectionName,
+                                                               String sourceObject,
+                                                               String destinationObject,
+                                                               String integrationApiName,
+                                                               String integrationPointApiName) {
+        ...
 
-    // Create a query from the query object/fields for the configured
-    // Integration Rule, i.e. "warranty_int_rule_1__c"
-    //
-    String query = "";
-    Collection<IntegrationRule> intRules = (integrationRuleService.getIntegrationRules(connectionId));
-    for (Iterator<IntegrationRule> intRulesiterator = intRules.iterator(); intRulesiterator.hasNext();) {
-        IntegrationRule intRuleResult = intRulesiterator.next();
-        String intRuleName = intRuleResult.getName();
-        // Process the rule if the rule exists and has a status of active.
-        Boolean intRuleIsActive = intRuleResult.isActive();
-        if ((intRuleName.equals("warranty_int_rule_1__c")) && (intRuleIsActive)) {
-            String queryObject = intRuleResult.getFieldRules().iterator().next().getQueryObject();
-            Collection<String> queryFields = intRuleResult.getQueryFields(queryObject); // i.e. "vsdk_warranty__c"
-            query =  "SELECT "
-                    + String.join(",", queryFields)
-                    + ", (SELECT name__v, period_in_months__c from warranty_period__cr)"
-                    + " SELECT " + queryObject
-                    + " WHERE id CONTAINS ('" + String.join("','", recordsToExtractAndTransform.keySet()) + "')";
-	...
-}
+            for (Iterator<IntegrationRule> intRulesiterator = intRules.iterator();
+                 intRulesiterator.hasNext();) {
+                IntegrationRule intRuleResult = intRulesiterator.next();
+                String intRulePointName = intRuleResult.getIntegrationPoint();
+
+                // Process the rule if the rule exists with a status of active.
+                if (intRulePointName.equals(integrationPointApiName)) {
+
+                    intRuleExists = true;
+                    String queryObject
+                            = intRuleResult.getFieldRules().iterator().next().getQueryObject();
+                    Collection<String> queryFields = intRuleResult.getQueryFields(queryObject);
+
+                    // Create a query from the query object/fields for the configured
+                    // Integration Rule, i.e. "warranty_int_rule_1__c"
+                    StringBuilder query = new StringBuilder();
+                    query.append("SELECT ");
+                    query.append(String.join(",", queryFields));
+                    query.append(", (SELECT name__v, period_in_months__c"); // Manually add an custom fields not
+                                                                            // included in the integration rules
+                    query.append(" FROM warranty_period__cr)");
+                    query.append(" FROM ").append(queryObject);
+                    query.append(" WHERE id CONTAINS ('");
+                    query.append(String.join("','", recordsToETL.keySet())).append("')");
+        ...
 ```
+
+The value retrieved from the query will be used later to calculate values before storing them in a Claims Warranty record on the Target Vault.
+
+
 
 ##### Query Data from Source
 
@@ -206,15 +264,16 @@ When the `HttpRequest` response from the source vault is received, it can be par
 
 ```java
 public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
-    ...
-    //The configured connection provides the full DNS name. 
-    //For the path, you only need to append the API endpoint after the DNS.
-    //The query endpoint takes a POST where the BODY is the query itself.
-    request.setMethod(HttpMethod.POST);
-    request.appendPath("/api/v19.3/query");
-    request.setHeader("Content-Type", "application/x-www-form-urlencoded");
-    request.setBodyParam("q", query);
-    ...
+	...
+            //The configured connection provides the full DNS name.
+            //For the path, you only need to append the API endpoint after the DNS.
+            //The query endpoint takes a POST where the BODY is the query itself.
+            request.setMethod(HttpMethod.POST);
+            request.appendPath("/api/v20.1/query");
+            request.setHeader("Content-Type", "application/x-www-form-urlencoded");
+            request.setHeader("X-VaultAPI-DescribeQuery", "true"); // *** New
+            request.setBodyParam("q", query.toString());
+	...
 }
 ```
 
@@ -235,115 +294,224 @@ The response values are used to update the fields in the _Claims Warranty_ recor
     * The target records `integration_status__c` field is set to `processing_successful__c`.
 
 ```java
-public static void v2vIntRulesExtractAndTransformWarranties(Map<String,Record> recordsToExtractAndTransform, String connectionId, String destinationObject) {
+private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> recordsToETL,
+                                                               String connectionId,
+                                                               String connectionName,
+                                                               String sourceObject,
+                                                               String destinationObject,
+                                                               String integrationApiName,
+                                                               String integrationPointApiName) {
 	...
-        httpService.send(request, HttpResponseBodyValueType.JSONDATA)
-                .onSuccess(httpResponse -> {
+                    httpService.send(request, HttpResponseBodyValueType.JSONDATA)
+                            .onSuccess(httpResponse -> {
 
-                    JsonData response = httpResponse.getResponseBody();
+                                JsonData response = httpResponse.getResponseBody();
 
-                    if (response.isValidJson()) {
-                        String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
+                                if (response.isValidJson()) {
+                                    String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
 
-                        if (responseStatus.equals("SUCCESS")) {
+                                    if (responseStatus.equals("SUCCESS")) {
+                                        logService.info("HTTP Query Request: SUCCESS");
 
-                            JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
-                            JsonObject queryDescribe = response.getJsonObject().getValue("queryDescribe", JsonValueType.OBJECT);
+                                        JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
+                                        JsonObject queryDescribe = response.getJsonObject().getValue("queryDescribe",
+                                                                                                      JsonValueType.OBJECT);
 
-                            //Retrieve each record returned from the VQL query.
-                            //Each element of the returned `data` JsonArray is a record with it's queried fields.
-                            for (int i = 0; i < data.getSize();i++) {
-                                JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
+                                        //Retrieve each record returned from the VQL query.
+                                        //Each element of the returned `data` JsonArray is a record with it's queried fields.
+                                        for (int i = 0; i < data.getSize();i++) {
+                                            Boolean fieldRuleErrorOccurred = false;
 
-                                String sourceId = queryRecord.getValue("id", JsonValueType.STRING);
-                                // Get the resulting values for a row based on the evaluation of the rule against a json query response record
-                                Collection<FieldRuleResult> fieldRuleResults = integrationRuleService.evaluateFieldRules(intRuleResult, destinationObject, queryDescribe, queryRecord);
+                                            JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
+                                            String sourceId = queryRecord.getValue("id", JsonValueType.STRING);
 
-                                // Set the records field values in the target vault using values in "fieldRuleResults"
-                                for (Iterator<FieldRuleResult> fieldRuleResultIterator = fieldRuleResults.iterator(); fieldRuleResultIterator.hasNext(); ) {
-                                    FieldRuleResult fieldRuleResult = fieldRuleResultIterator.next();
-                                                recordsToExtractAndTransform.get(sourceId).setValue(fieldRuleResult.getTargetField(), fieldRuleResult.getValue());
+                                            // Get the resulting values for a row based on the evaluation of the rule against a json query response record
+                                            logService.info("Evaluate field rules request for rule: " + intRuleResult.getName());
+                                            EvaluateFieldRulesRequest evaluateFieldRulesRequest
+                                                    = integrationRuleService.newEvaluateFieldRulesRequestBuilder()
+                                                    .withIntegrationRule(intRuleResult)
+                                                    .withTargetName(destinationObject)
+                                                    .withQueryDescribe(queryDescribe)
+                                                    .withQueryData(queryRecord)
+                                                    .build();
+                                            EvaluateFieldRulesResponse evaluateFieldRulesResponse
+                                                    = integrationRuleService.evaluateFieldRules(evaluateFieldRulesRequest);
+                                            Collection<FieldRuleResult> fieldRuleResults
+                                                    = evaluateFieldRulesResponse.getFieldRuleResults();
+
+                                            // Set the records field values in the target vault using values in "fieldRuleResults"
+                                            for (Iterator<FieldRuleResult> fieldRuleResultIterator
+                                                 = fieldRuleResults.iterator(); fieldRuleResultIterator.hasNext(); ) {
+                                                FieldRuleResult fieldRuleResult = fieldRuleResultIterator.next();
+                                                if (!fieldRuleResult.hasError()) {
+                                                    recordsToETL.get(sourceId).setValue(
+                                                            fieldRuleResult.getTargetField(), fieldRuleResult.getValue());
+
+                                                } else {
+                                                    FieldRuleError error = fieldRuleResult.getError();
+
+                                                    vSDKIntRulesHelper.createUserExceptionMessage(
+                                                            integrationApiName,
+                                                            integrationPointApiName,
+                                                            error.getMessage(),
+                                                            "vSDKIntRulesETLWarranties",
+                                                            sourceId);
+
+                                                    // Do handling based on error type and message
+                                                    ItemErrorType errorType = error.getType();
+                                                    String errorMessage = error.getMessage();
+                                                    logService.info("Record field error type: " + errorType + "," +
+                                                            " message: " + errorMessage);
+
+                                                    // Remove the failed record so it's not processed until the field
+                                                    // error is resolved
+                                                    recordsToETL.remove(sourceId);
+
+                                                    // Log the failed to update records
+                                                    failedIdList.add(sourceId);
+                                                    fieldRuleErrorOccurred = true;
+                                                    break;
+                                                }
                                             }
 
-                                    //
-                                    // Set any additional custom fields
-                                    //
+                                            if (!fieldRuleErrorOccurred) {
 
-                                    // If desired query results can be used to calculate custom fields.
-                                    // For instance the period_in_months__c field within the warranty_period__cr subquery
-                                    // can be retrieved via a JsonObject then JsonArray.
-                                    // This is basically an embedded JSON response.
-                                    JsonObject subquery = queryRecord.getValue("warranty_period__cr", JsonValueType.OBJECT);
-                                    JsonArray subqueryData = subquery.getValue("data", JsonValueType.ARRAY);
-                                    JsonObject subqueryRecord = subqueryData.getValue(0, JsonValueType.OBJECT);
-                                    Integer warrantyPeriodMonths = Integer.parseInt(subqueryRecord.getValue("period_in_months__c", JsonValueType.STRING));
+                                                //
+                                                // Set any additional custom fields
+                                                //
 
-                                    // Now calculate the end_date__c by adding the warranty period minus a day to the start_date__c
-                                    LocalDate startDate = recordsToExtractAndTransform.get(sourceId).getValue("start_date__c", ValueType.DATE);
-                                    recordsToExtractAndTransform.get(sourceId).setValue("end_date__c", startDate.plusMonths(warrantyPeriodMonths).minusDays(1));
+                                                // If desired query results can be used to calculate custom fields.
+                                                // For instance the period_in_months__c field within the warranty_period__cr subquery
+                                                // can be retrieved via a JsonObject then JsonArray.
+                                                // This is basically an embedded JSON response.
 
-                                    // List values can also be populated, such as the integration status in this example.
-                                    recordsToExtractAndTransform.get(sourceId).setValue("integration_status__c", VaultCollections.asList("processing_successful__c"));
+                                                JsonObject subquery = queryRecord.getValue("warranty_period__cr",
+                                                        JsonValueType.OBJECT);
+                                                JsonArray subqueryData = subquery.getValue("data", JsonValueType.ARRAY);
+                                                JsonObject subqueryRecord = subqueryData.getValue(0, JsonValueType.OBJECT);
+                                                Integer warrantyPeriodMonths = Integer.parseInt(subqueryRecord.getValue(
+                                                        "period_in_months__c", JsonValueType.STRING));
 
-                            }
-                            data = null;
-                        }
-                        else {
-                            for (String key : recordsToExtractAndTransform.keySet()) {
-                                recordsToExtractAndTransform.get(key).setValue("integration_status__c", VaultCollections.asList("processing_failed__c"));
-                            }
-                        }
-                        response = null;
-                    }
-                    else {
-                        logService.info("v2vIntRulesExtractAndTransformWarranties error: Received a non-JSON response.");
-                    }
-                })
-                .onError(httpOperationError -> {
-                    logService.info("v2vIntRulesExtractAndTransformWarranties error: httpOperationError.");
+                                                // Now calculate the end_date__c by adding the warranty period minus a
+                                                // day to the start_date__c
+                                                LocalDate startDate = recordsToETL.get(sourceId).getValue(
+                                                        "start_date__c", ValueType.DATE);
+                                                recordsToETL.get(sourceId).setValue("end_date__c",
+                                                        startDate.plusMonths(warrantyPeriodMonths).minusDays(1));
 
-                    for (String key : recordsToExtractAndTransform.keySet()) {
-                        recordsToExtractAndTransform.get(key).setValue("integration_status__c", VaultCollections.asList("processing_failed__c"));
-                    }
-                }).execute();
-	        ...
+                                                // List values can also be populated, such as the integration status in
+                                                // this example.
+                                                recordsToETL.get(sourceId).setValue("integration_status__c",
+                                                        VaultCollections.asList("processing_successful__c"));
+
+                                                // Log the successfully updated records
+                                                successfulIdList.add(sourceId);
+                                            }
+                                        }
+
+                                        data = null;
+                                    }
+                                    else {
+                                        for (String key : recordsToETL.keySet()) {
+                                            failedIdList.add(key);
+                                        }
+                                    }
+                                    response = null;
+                                }
+
+                            })
+                            .onError(httpOperationError -> {
+                                for (String key : recordsToETL.keySet()) {
+                                    failedIdList.add(key);
+                                }
+                            }).execute();
+	...
 }
 ```
+##### Save the transformed records using `batchSaveRecords`
 
-##### Save to Target
+We then need to save the transformed records.  In this case, to deal with potential volume we use the `batchSaveRecord` method from the `RecordService`.
 
-After `v2vIntRulesExtractAndTransformWarranties` has run and the target records are ready to be updated, the `batchSaveRecords` method is run to update the target records.
+First, we add all of the `recordsToETL` values to the newly created `transformedRecordlist`.
 
-For records that failed to update, an error message is written to the logs.
+Next we define and run the batchSaveRecords using the `transformedRecordList` values and handle any errors.  In this case we are using the `UserExceptions` Spark component to surface the errors to an administrative (non-technical) users. The `UserExceptions` are implemented as Object records, so the `RecordService` is used to create the `UserException` records.
 
 ```java
-public static void intRulesETLWarrantiesMessage(Message message, MessageContext context) {
 
-    ...
+                    List<Record> transformedRecordList = VaultCollections.newList();
+                    if (recordsToETL.size() > 0) {
+                        transformedRecordList.addAll(recordsToETL.values());
+                        recordsToETL.clear();
 
-    // Save the records to the target vault
-    if (transformedRecordList.size() > 0) {
-        recordService.batchSaveRecords(transformedRecordList).onSuccesses(successMessage -> {
+                        recordService.batchSaveRecords(transformedRecordList).onSuccesses(successMessage -> {
 
-        List<Record> successfulRecords = VaultCollections.newList();
-        successMessage.stream().forEach(positionalRecordId -> {
-            Record record = recordService.newRecordWithId(destinationObject, positionalRecordId.getRecordId());
+                            List<Record> successfulRecords = VaultCollections.newList();
+                            successMessage.stream().forEach(positionalRecordId -> {
+                                Record record = recordService.newRecordWithId(destinationObject,
+                                        positionalRecordId.getRecordId());
+                                successfulRecords.add(record);
+                            });
 
-            successfulRecords.add(record);
-        });
+                        }).onErrors(batchOperationErrors -> {
+                            batchOperationErrors.stream().forEach(error -> {
+                                String errMsg = error.getError().getMessage();
+                                int errPosition = error.getInputPosition();
+                                String sourceId = transformedRecordList.get(errPosition).getValue("source_record__c", ValueType.STRING);
 
-    }).onErrors(batchOperationErrors -> {
-        batchOperationErrors.stream().findFirst().ifPresent(error -> {
-            String errMsg = error.getError().getMessage();
-            int errPosition = error.getInputPosition();
-            String name = transformedRecordList.get(errPosition).getValue("name__v", ValueType.STRING);
+                                // Create a User Exception per record error, as each one may be different
+                                //
+                                // An example of when this error might occur would be if a mandatory field in the
+                                // target object wasn't populated.
+                                StringBuilder logMessage = new StringBuilder();
+                                logMessage.append("Unable to create '").append(transformedRecordList.get(errPosition).getObjectName())
+                                        .append("' record, because of '").append(errMsg).append("'.");
 
-            logService.info("intRulesETLWarrantiesMessage error: Unable to create '" + transformedRecordList.get(errPosition).getObjectName() + "' record: '" +
-							name + "' because of '" + errMsg + "'.");
-        });
-    }).execute();
+                                vSDKIntRulesHelper.createUserExceptionMessage(
+                                        integrationApiName,
+                                        integrationPointApiName,
+                                        logMessage.toString(),
+                                        "vSDKIntRulesETLWarranties",
+                                        sourceId);
 
-        logService.info(message.toString());
-    }
+                                // Move the failed record from the successful to failed list
+                                successfulIdList.remove(sourceId);
+                                failedIdList.add(sourceId);
+
+                            });
+                        }).execute();
+
+```
+
+##### Final Cleanup
+
+Lastly, we need to set the processed objects to `processed_c` status on the Source Vault
+
+```java
+
+private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> recordsToETL,
+                                                               String connectionId,
+                                                               String connectionName,
+                                                               String sourceObject,
+                                                               String destinationObject,
+                                                               String integrationApiName,
+                                                               String integrationPointApiName) {
+	...
+                    // Update the source system to say whether records have updated successfully or not,
+                    // by making a callback to the source vault and updating the integration transaction
+                    // record associated with the source record.
+                    vSDKIntRulesHelper.setIntTransProcessedStatuses(
+                            successfulIdList,
+                            connectionName, // i.e. vsdk_connection_to_warranties
+                            queryObject, // i.e. vsdk_warranty__c
+                            integrationPointApiName,
+                            true);
+
+                    vSDKIntRulesHelper.setIntTransProcessedStatuses(
+                            failedIdList,
+                            connectionName, // i.e. vsdk_connection_to_warranties
+                            queryObject, // i.e. vsdk_warranty__c
+                            integrationPointApiName,
+                            false);
+	...
 }
 ```
