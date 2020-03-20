@@ -14,7 +14,7 @@ Once the [vSDKSendWarrantyUserAction](https://github.com/veeva/vsdk-spark-integr
 
 The `MessageProcessor` then processes the messages by retrieving the integration rules, making an `HttpService` callouts to the source vault to query for more information, transforming the field data and then creating a record in the target vault.
 
-In this example, [vSDKIntRuleMessageProcessor](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) contains the `intRulesETLWarrantiesMessage` method to process the inbound queue messages.
+In this example, [vSDKIntRuleMessageProcessor](https://github.com/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) contains the `intRulesETLWarrantiesMessage` method to process the inbound queue messages.
 
 ### Key Concepts - Target Vault
 
