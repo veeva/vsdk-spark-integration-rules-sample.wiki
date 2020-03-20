@@ -186,7 +186,7 @@ Target Vault:
 ### **Create Queues**
 A **Queue** on each of the target and source vaults needs to be configured to utilize the Spark messaging functionality. These queues will handle messages that are produced via the Vault Java SDK `Message` and `QueueService`.
 
-![Queue_Config](uploads/c0f6ea2185bc0cbabe80cfbed11d3bee/Queue_Config.png)
+<img src="https://user-images.githubusercontent.com/60440990/77178334-2e1b7480-6a84-11ea-8cab-4930237cc7a3.png"  label="Queue Config"/>
 
 #### Target Vault Queue
 
@@ -231,7 +231,7 @@ Integrations are a way to organize the business process supported by the Spark i
    * **Status**: Active
 1. Click **Save**
 
-![Source_-_Create_Integration](uploads/8673ce81571201e266979b84641ac887/Source_-_Create_Integration.png)
+<img src="https://user-images.githubusercontent.com/60440990/77178456-54d9ab00-6a84-11ea-8815-51d636b457de.png"  label="Integration Configuration"/>
 
 #### **Target Vault** - Create the Warranties integration
 
