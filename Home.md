@@ -332,7 +332,7 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 3.  Click the gear icon and select **Export CSV**.
 4.  Store the source CSV File as it will contain the **Manufacturers** object records including the **ID** fields, and will look something like the image shown, but with different IDs:
 
-    <img src="uploads/2fad5dd6177ccc93d846f78c4b21848a/Source_Manufacturers_CSV.png"  label="Source Manufacturers CSV" width="30%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77179241-70918100-6a85-11ea-9dc8-2937fabed9fd.png"  label="Source Manufacturers CSV" width="30%"/>
 
 #### **Populate Reference Lookups in the Target**
 
@@ -342,7 +342,7 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 4.  Set the following values:
     *  **Select Reference Lookup Type**: Object
     *  **Select Target Object**: product_makers__c
-    <img src="uploads/c0d7ee31d7fa5389d65a4283a65ffd12/Create_Reference_Lookups.png" label="Create Reference Lookup" width="35%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77179314-8b63f580-6a85-11ea-9dec-37dee82c65cf.png" label="Create Reference Lookup" width="35%"/>
 
 5.  Click **Continue**
 6.  Set the **Target Key Field** to **ID (id)**
@@ -351,11 +351,11 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
     *  **Source Key**: Your ID field from the Source CSV file
     *  **Target Key**: The ID associated to the Source Product ID
     *  **Status**: Active
-    <img src="uploads/4b967ea04a0eb336a551eaf502cd3fe6/Create_Reference_Lookups2.png" label="Reference Lookup Item" width="35%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77179367-a20a4c80-6a85-11ea-94eb-d4d310483597.png" label="Reference Lookup Item" width="35%"/>
 
 9. Click **Save**
 10. Repeat steps 7 to 9 for each Manufacturer / Product Maker in the csv source file, changing the **Source Key** and **Target Key** values.
-    <img src="uploads/54926e669829549198c849fcc008b82d/Connection_Reference_Lookups.png" label="Connection Reference Lookups" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77179437-ba7a6700-6a85-11ea-98fb-cc84d3c40b60.png" label="Connection Reference Lookups" width="75%"/>
 
 ## **Next Steps**
 
