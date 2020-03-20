@@ -53,13 +53,13 @@ In this use case, we will create Vault to Vault records to link a *source* vault
 1.  Select your vault owner as the **Authorized Connection User**.
 1.  Select **Save**.
 
-    <img src="uploads/2d18c3a2f688b5d90effdb02ffe90b9a/Veeva_Vault_Admin_Connections.png"  label="workflowstep1" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77177573-fbbd4780-6a82-11ea-86d3-d1123caa49bb.png"  label="workflowstep1" width="75%"/>
 
 8. From the **Actions** menu of the new connection record, select **Download Connection File**
 
     *  This connection file is uploaded into the target vault to authorize a connection back to the source vault.
 
-    <img src="uploads/ac84ace576c8e424a35af238b5c12f0d/Download_Connection_File.png"  label="Download Connection File"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77177851-72f2db80-6a83-11ea-98cc-4ec40162cb12.png"  label="Download Connection File"/>
 
 #### Next, in the target vault
 
@@ -84,9 +84,9 @@ To Activate the Connection between your two Vaults you must Approve the Connecti
 1. In popup select the **Approve Connection** radio button, and click the **Complete** button
 1. Repeat steps 1 through 5 on your Target Vault
 
-<img src="uploads/97724730bd559a4d1753f8cddc29c5be/Approve_Connection.png"  label="Approve Connection" />
+<img src="https://user-images.githubusercontent.com/60440990/77177949-9d449900-6a83-11ea-9275-44bc5e2cb1cf.png"  label="Approve Connection" />
 
-<img src="uploads/18e623d598c74954f3c8c65f42f34d5a/Approve_Modal.png"  label="Approve Connection"/>
+<img src="https://user-images.githubusercontent.com/60440990/77178000-b2b9c300-6a83-11ea-9b67-b380ca70327a.png"  label="Approve Connection"/>
 
 After a successful upload of the connection file, the connections in both vaults should have a Lifecycle State of "Active" and the "Remote Vault Details" section should be populated.
 
