@@ -2,13 +2,13 @@ In the Integration Rules scenario, Vault Spark allows developers to use the Vaul
 
 This page covers how to create and input Spark Messages into a Vault Queue for the *source* vault. The Vault Java SDK `QueueService` and `Message` interfaces are used to implement this functionality. 
 
-Receiving the messages in the *target* vault and processing integration rules is covered in the page [Spark Integration Rules Message Processing](/veevavaultdevsupport/vsdk-spark-integration-rules-sample/wikis/Int-Rules-Messaging-Processing). 
+Receiving the messages in the *target* vault and processing integration rules is covered in the page [Spark Integration Rules Message Processing](./Integration-Rules-Message-Processing). 
 
 For full details on the interfaces and methods used, please review the [Javadocs](https://repo.veevavault.com/).
 
 ## Code Logic
 
-When the record action `Send Warranty` is called for a new or existing `Warranty` object records, the [vSDKSendWarrantyUserAction](/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSdkSendWarrantyUserAction.java) action uses a Vault to Vault messaging queue. It parses through record action calls to create a `Message` object with details from the record. 
+When the record action `Send Warranty` is called for a new or existing `Warranty` object records, the [vSDKSendWarrantyUserAction](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKSendWarrantyUserAction.java) action uses a Vault to Vault messaging queue. It parses through record action calls to create a `Message` object with details from the record. 
 
 It also adds the event `Vault Session Id` to the `Message` which can be used by the target vault to understand the content of where `Message` has come from. This `Message` is then added to an outbound vault queue via the `QueueService`.
 
@@ -16,7 +16,6 @@ It also adds the event `Vault Session Id` to the `Message` which can be used by 
 
 * Parse through all the `vsdk_warranty__c` object records against which the `Send Warranty` user action has been called, adding their ID values as items to the `Message`.
 * Add the `Message` to the outbound queue - `vsdk_warranty_out_queue__c`.
-* The `send_to_claims_pending__c` field on both the source vault objects is used to track the status/progress of the integration.
 
 #### Parsing the Incoming Data
 
@@ -39,25 +38,40 @@ public class vSdkSendWarrantyUserAction implements RecordAction {
 
         List vaultIds = VaultCollections.newList();
         String event = "Send Warranty";
+        String integrationName = "Warranties";
+        String targetIntegrationPointAPIName = "receive_warranty__c";
 
-        for (Record actionRecord : recordActionContext.getRecords()) {
+        if (isIntegrationActive(integrationName)) {
+            logService.info("Integration '" + integrationName + "' is active.");
+            for (Record actionRecord : recordActionContext.getRecords()) {
 
-            if (vaultIds.size() < 500) {
-                vaultIds.add(actionRecord.getValue("id", ValueType.STRING));
-            } else {
-                moveMessagesToQueue( "vsdk_warranty_out_queue__c",
+                if (vaultIds.size() < 500) {
+                    vaultIds.add(actionRecord.getValue("id", ValueType.STRING));
+                } else {
+                    moveMessagesToQueue("vsdk_warranty_out_queue__c",
+                            "vsdk_warranty__c",
+                            targetIntegrationPointAPIName,
+                            event,
+                            vaultIds);
+                    vaultIds.clear();
+                }
+            }
+
+            if (vaultIds.size() > 0) {
+                moveMessagesToQueue("vsdk_warranty_out_queue__c",
                         "vsdk_warranty__c",
+                        targetIntegrationPointAPIName,
                         event,
                         vaultIds);
-                vaultIds.clear();
             }
-        }
 
-        if (vaultIds.size() > 0){
-            moveMessagesToQueue( "vsdk_warranty_out_queue__c",
-                    "vsdk_warranty__c",
-                    event,
-                    vaultIds);
+        } else {
+
+            // Don't send message and handle as desired.
+            // e.g. Return a message to the user is the integration isn't active
+            throw new RollbackException("INTEGRATION_WARNING", "Cannot send this " +
+                    "record as no active version of the integration '" +
+                    integrationName + "' is configured.");
         }
 
     }
@@ -79,15 +93,18 @@ The below code shows how to initialize a `Message` and `QueueService` object aga
 
 ```java 
     // Move to the Spark Queue AFTER the record has successfully been inserted.
-    public void moveMessagesToQueue(String queueName, String objectName, String recordEvent, List vaultIds) {
+    public void moveMessagesToQueue(String queueName, String objectName, String targetIntegrationPointAPIName, String recordEvent, List vaultIds) {
 
         QueueService queueService = ServiceLocator.locate(QueueService.class);
         LogService logService = ServiceLocator.locate(LogService.class);
         RecordService recordService = ServiceLocator.locate(RecordService.class);
-        List<Record> recordList = VaultCollections.newList();
+        QueryService queryService = ServiceLocator.locate(QueryService.class);
+
         Message message = queueService.newMessage(queueName)
                 .setAttribute("object", objectName)
                 .setAttribute("event", recordEvent)
+                .setAttribute("integration", "warranty__c")
+                .setAttribute("integration_point", targetIntegrationPointAPIName)
                 .setMessageItems(vaultIds);
         PutMessageResponse response = queueService.putMessage(message);
         ...
@@ -97,40 +114,86 @@ The below code shows how to initialize a `Message` and `QueueService` object aga
 
 ##### Post-processing of the Incoming Data
 
-After the message is added to the outbound queue `vsdk_warranty_out_queue__c`, the sample code checks to see if it was successful or not.
+After the message is added to the outbound queue `vsdk_warranty_out_queue_c`, the sample code will register key facts about the changed object in an object called Integration Transaction, if it is not already registered.  This object is used to check for changed objects from the Target Vault.
 
-*  On failure, the code will update the incoming record with an `send_to_claims_status__c` value of `send_to_claims_failed__c`.
-*  On success, the code will and update the record with an `send_to_claims_status__c` value of `send_to_claims_pending__c`.
+The Integration Transaction object houses key details about the objects for transfer, including:
+* Source Object
+* Source Key
+* Target Integration Point
+* Connection
+* Transaction Status
+* Name
 
-Should a subsequent error occurs when saving the record change, an 'OPERATION_NOT_ALLOWED' error will be raise to the user through the Vault UI.
+A bulk save operation then persists the changed objects to the Integration Transaction Object
 
 ```java 
         ...
 
-        //Check that the message queue successfully processed the message.
-        //If it's successful, change the `send_to_claims_status__c` flag to 'send_to_claims_pending__c'.
-        //If there is an error, change the `send_to_claims_status__c` flag to 'send_to_claims_failed__c'.
-        if (response.getError() != null) {
-            logService.info("ERROR Queuing Failed: " + response.getError().getMessage());
+        // Check that the message queue successfully processed the message.
+        // If it's successful, create an integrationTransaction record setting the `transaction_status__c` flag to 'pending__c',
+        // as long as it doesn't already exist, as there is no point duplicating it.
+        // Otherwise if there is an error, create an integrationTransaction record setting the `transaction_status__c` flag to 'send_failure__c'.
+        List<Record> intTransactionsToSave = VaultCollections.newList();
+        List<PutMessageResult> messageResultList = response.getPutMessageResults();
+        for (PutMessageResult messageResult : messageResultList) {
+            logService.info("Sent to Connection: " + messageResult.getConnectionName());
+
+            String connectionId = vSDKIntRulesHelper.getConnectionId(messageResult.getConnectionName());
+            logService.info("connectionId: " + connectionId);
+            logService.info("integrationPointAPIName: " + targetIntegrationPointAPIName);
+
+            // Query to see if any intTransactions already exist in pending state
+            StringBuilder query = new StringBuilder();
+            query.append("SELECT source_key__c ");
+            query.append("FROM integration_transaction__c ");
+            query.append("WHERE source_key__c contains ('" + String.join("','", vaultIds)  + "') ");
+            query.append("AND source_object__c = '").append(objectName).append("' ");
+            query.append("AND connection__c = '").append(connectionId).append("' ");
+            query.append("AND target_integration_point__c = '").append(targetIntegrationPointAPIName).append("' ");
+            query.append("AND transaction_status__c = 'pending__c'");
+
+            QueryResponse queryResponse = queryService.query(query.toString());
+
+            logService.info("Query existing pending integration transactions by ID: " + query);
+
+            // Any pending integration transactions records that already exist will be removed from the list
+            // so they don't get recreated
+            queryResponse.streamResults().forEach(qr -> {
+                String source_key__c = qr.getValue("source_key__c", ValueType.STRING);
+                logService.info("Found existing pending record with Source Key: " + source_key__c);
+                vaultIds.remove(source_key__c);
+            });
+            queryResponse = null;
 
             for (Object vaultId : vaultIds) {
-                Record recordUpdate = recordService.newRecordWithId(objectName, vaultId.toString());
-                recordUpdate.setValue("send_to_claims_status__c", VaultCollections.asList("send_to_claims_failed__c"));
-                recordList.add(recordUpdate);
+
+                Record integrationTransaction = recordService.newRecord("integration_transaction__c");
+                integrationTransaction.setValue("source_object__c", objectName);
+                integrationTransaction.setValue("source_key__c", vaultId);
+                integrationTransaction.setValue("target_integration_point__c", targetIntegrationPointAPIName);
+                integrationTransaction.setValue("connection__c", connectionId);
+                if (response.getError() != null) {
+                    integrationTransaction.setValue("transaction_status__c", VaultCollections.asList("send_failure__c"));
+                    StringBuilder err = new StringBuilder();
+                    err.append("ERROR Queuing Failed: ").append(response.getError().getMessage());
+                    integrationTransaction.setValue("message__c", err.toString().substring(1,1500));
+                } else {
+                    integrationTransaction.setValue("transaction_status__c", VaultCollections.asList("pending__c"));
+                }
+                StringBuilder recordName = new StringBuilder();
+                recordName.append(recordEvent).append(" ")
+                        .append(vaultId)
+                        .append(" to ")
+                        .append(targetIntegrationPointAPIName);
+                integrationTransaction.setValue("name__v", recordName.toString());
+                intTransactionsToSave.add(integrationTransaction);
             }
-        }
-        else {
-            for (Object vaultId : vaultIds) {
-                Record recordUpdate = recordService.newRecordWithId(objectName, vaultId.toString());
-                recordUpdate.setValue("send_to_claims_status__c", VaultCollections.asList("send_to_claims_pending__c"));
-                recordList.add(recordUpdate);
-            }
+            logService.info("Completed connection: " + messageResult.getConnectionName());
         }
 
-        //If a subsequent error occurs save the record change, raise an 'OPERATION_NOT_ALLOWED'
-        //error through the Vault UI.
-        if (recordList.size() > 0) {
-            recordService.batchSaveRecords(recordList)
+        // Save the Integration Transactions for the connection
+        if (intTransactionsToSave.size() > 0) {
+            recordService.batchSaveRecords(intTransactionsToSave)
                     .onErrors(batchOperationErrors -> {
 
                         //Iterate over the caught errors.
@@ -140,14 +203,19 @@ Should a subsequent error occurs when saving the record change, an 'OPERATION_NO
                         batchOperationErrors.stream().findFirst().ifPresent(error -> {
                             String errMsg = error.getError().getMessage();
                             int errPosition = error.getInputPosition();
-                            String name = recordList.get(errPosition).getValue("name__v", ValueType.STRING);
-                            throw new RollbackException("OPERATION_NOT_ALLOWED", "Unable to create '" +
-                                    recordList.get(errPosition).getObjectName() + "' record: '" +
-                                    name + "' because of '" + errMsg + "'.");
+                            StringBuilder err = new StringBuilder();
+                            String name = intTransactionsToSave.get(errPosition).getValue("source_key__c", ValueType.STRING);
+                            err.append("Unable to create '")
+                                    .append(intTransactionsToSave.get(errPosition).getObjectName())
+                                    .append("' record: '")
+                                    .append(name)
+                                    .append("' because of '")
+                                    .append(errMsg)
+                                    .append("'.");
+                            throw new RollbackException("OPERATION_NOT_ALLOWED", err.toString());
                         });
                     })
                     .execute();
-        }
 
         ...
 
@@ -157,6 +225,6 @@ The Spark Message is now en route from the _source_ vault's outbound queue to th
 
 ## **Next Steps**
 
-* [Spark Integration Rules Message Processing](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Message-Processing) provides a detailed understanding of how Integration Rules are handled in the _target_ vault.
+* [Spark Integration Rules Message Processing](./Integration-Rules-Message-Processing) provides a detailed understanding of how Integration Rules are handled in the _target_ vault.
 
 
