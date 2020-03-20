@@ -19,9 +19,9 @@ In this example, [vSDKIntRuleMessageProcessor](https://github.com/veeva/vsdk-spa
 ### Key Concepts - Target Vault
 
 * There are 3 classes, the processor class and two User Defined Classes (UDC):
-   * The [vSDKIntRuleMessageProcessor](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_warranty_in_queue__c`.
-   * The [vSDKIntRulesHelper](https://test.com) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
-   * The [vSDKIntRulesETLWarranties](https://test.com) process the transformation using Integration Rules.
+   * The [vSDKIntRuleMessageProcessor](https://github.com/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKIntRuleMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_warranty_in_queue__c`.
+   * The [vSDKIntRulesHelper](https://github.com/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKSparkHelper.java) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
+   * The [vSDKIntRulesETLWarranties](https://github.com/veeva/vsdk-spark-integration-rules-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKIntRulesETLWarranties.java) process the transformation using Integration Rules.
 * As a `Message` comes in, if an existing _Claims Warranty_ record exists in the target vault it will be updated, otherwise a new record will be created.
    * Run a `QueryService` query to check for unprocessed records in the Integration Transaction object on the Source Vault.
        * The `Message` contains the source record ID 
