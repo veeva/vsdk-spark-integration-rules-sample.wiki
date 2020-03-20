@@ -10,7 +10,7 @@ Details of how to create the Spark Messages in the *source* vault are covered in
 
 ## Code Logic
 
-Once the [vSDKSendWarrantyUserAction](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKSendWarrantyUserAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
+Once the [vSDKSendWarrantyUserAction](../../javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKSendWarrantyUserAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
 
 The `MessageProcessor` then processes the messages by retrieving the integration rules, making an `HttpService` callouts to the source vault to query for more information, transforming the field data and then creating a record in the target vault.
 
