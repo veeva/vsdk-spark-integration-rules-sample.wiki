@@ -2,7 +2,7 @@
 
 To see the project in action, follow the steps below. As part of the _Setup_, the required code has already been deployed to your vault. 
 
-This project involves creating a record in the source vault that then creates a record in the target vault, changing the data using the integration rules.
+This project involves creating a record in the source vault that then creates a record in the target vault, transforming the data using the integration rules.
 
 ### Source Vault:
 1.  In the **source** vault, select the **Warranty** tab and  **Create** a new record.      
