@@ -263,7 +263,7 @@ Integration points are a way to organize a complete round trip of data flows.  T
    * **Status**: Active
 1. Click **Save**
 
-![Configure_Integration_Points](uploads/444a078ea1a8484b793b2a3286c45133/Configure_Integration_Points.png)
+<img src="https://user-images.githubusercontent.com/60440990/77178656-a08c5480-6a84-11ea-9537-154083c7cc6b.png"  label="Integration Point Configuration"/>
 
 #### **Target Vault**
 
@@ -304,10 +304,11 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 1.  Open Postman
 2.  Click **Manage Environments** icon in the upper right corner of the Postman app and either add a **new** or **edit** an existing environment for your Vault.
 
-    <img src="uploads/04506c5ac436a89506a8515a11bcd97f/Postman_Manage_Envs_Button.png"  label="Postman Manage Environments Button" width="30%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77178839-e34e2c80-6a84-11ea-8020-cdf58587ef13.png"  label="Postman Manage Environments Button" width="30%"/>
+
 3.  Populate the environment variables as shown below, entering your Vault specific values in the **CURRENT VALUE** fields, then apply the changes :
 
-    <img src="uploads/b3ce78351ac85cfe16bad589f5fbc241/Postman_Environment_Settings.png"  label="Postman Environment Settings" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77178889-f660fc80-6a84-11ea-80ed-9b6aff88443a.png"  label="Postman Environment Settings" width="75%"/>
 
 4.  In the dropdown menu select **File > Import...**
 5.  Choose the following file: 
