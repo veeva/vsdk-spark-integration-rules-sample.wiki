@@ -225,35 +225,34 @@ The end VQL query is in the form of:
                                                                String integrationPointApiName) {
         ...
 
-            for (Iterator<IntegrationRule> intRulesiterator = intRules.iterator();
-                 intRulesiterator.hasNext();) {
-                IntegrationRule intRuleResult = intRulesiterator.next();
-                String intRulePointName = intRuleResult.getIntegrationPoint();
+        for (Iterator<IntegrationRule> intRulesiterator = intRules.iterator();
+             intRulesiterator.hasNext();) {
+            IntegrationRule intRuleResult = intRulesiterator.next();
+            String intRulePointName = intRuleResult.getIntegrationPoint();
 
-                // Process the rule if the rule exists with a status of active.
-                if (intRulePointName.equals(integrationPointApiName)) {
+            // Process the rule if the rule exists with a status of active.
+            if (intRulePointName.equals(integrationPointApiName)) {
 
-                    intRuleExists = true;
-                    String queryObject
-                            = intRuleResult.getFieldRules().iterator().next().getQueryObject();
-                    Collection<String> queryFields = intRuleResult.getQueryFields(queryObject);
+                intRuleExists = true;
+                String queryObject
+                        = intRuleResult.getFieldRules().iterator().next().getQueryObject();
+                Collection<String> queryFields = intRuleResult.getQueryFields(queryObject);
 
-                    // Create a query from the query object/fields for the configured
-                    // Integration Rule, i.e. "warranty_int_rule_1__c"
-                    StringBuilder query = new StringBuilder();
-                    query.append("SELECT ");
-                    query.append(String.join(",", queryFields));
-                    query.append(", (SELECT name__v, period_in_months__c"); // Manually add an custom fields not
-                                                                            // included in the integration rules
-                    query.append(" FROM warranty_period__cr)");
-                    query.append(" FROM ").append(queryObject);
-                    query.append(" WHERE id CONTAINS ('");
-                    query.append(String.join("','", recordsToETL.keySet())).append("')");
+                // Create a query from the query object/fields for the configured
+                // Integration Rule, i.e. "warranty_int_rule_1__c"
+                StringBuilder query = new StringBuilder();
+                query.append("SELECT ");
+                query.append(String.join(",", queryFields));
+                query.append(", (SELECT name__v, period_in_months__c"); // Manually add an custom fields not
+                                                                        // included in the integration rules
+                query.append(" FROM warranty_period__cr)");
+                query.append(" FROM ").append(queryObject);
+                query.append(" WHERE id CONTAINS ('");
+                query.append(String.join("','", recordsToETL.keySet())).append("')");
         ...
 ```
 
 The value retrieved from the query will be used later to calculate values before storing them in a Claims Warranty record on the Target Vault.
-
 
 
 ##### Query Data from Source
@@ -302,129 +301,128 @@ private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> r
                                                                String integrationApiName,
                                                                String integrationPointApiName) {
 	...
-                    httpService.send(request, HttpResponseBodyValueType.JSONDATA)
-                            .onSuccess(httpResponse -> {
+        httpService.send(request, HttpResponseBodyValueType.JSONDATA)
+                .onSuccess(httpResponse -> {
 
-                                JsonData response = httpResponse.getResponseBody();
+                    JsonData response = httpResponse.getResponseBody();
 
-                                if (response.isValidJson()) {
-                                    String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
+                    if (response.isValidJson()) {
+                        String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
 
-                                    if (responseStatus.equals("SUCCESS")) {
-                                        logService.info("HTTP Query Request: SUCCESS");
+                        if (responseStatus.equals("SUCCESS")) {
+                            logService.info("HTTP Query Request: SUCCESS");
 
-                                        JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
-                                        JsonObject queryDescribe = response.getJsonObject().getValue("queryDescribe",
-                                                                                                      JsonValueType.OBJECT);
+                            JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
+                            JsonObject queryDescribe = response.getJsonObject().getValue("queryDescribe",
+                                                                                         JsonValueType.OBJECT);
 
-                                        //Retrieve each record returned from the VQL query.
-                                        //Each element of the returned `data` JsonArray is a record with it's queried fields.
-                                        for (int i = 0; i < data.getSize();i++) {
-                                            Boolean fieldRuleErrorOccurred = false;
+                            //Retrieve each record returned from the VQL query.
+                            //Each element of the returned `data` JsonArray is a record with it's queried fields.
+                            for (int i = 0; i < data.getSize();i++) {
+                                Boolean fieldRuleErrorOccurred = false;
 
-                                            JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
-                                            String sourceId = queryRecord.getValue("id", JsonValueType.STRING);
+                                JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
+                                String sourceId = queryRecord.getValue("id", JsonValueType.STRING);
 
-                                            // Get the resulting values for a row based on the evaluation of the rule against a json query response record
-                                            logService.info("Evaluate field rules request for rule: " + intRuleResult.getName());
-                                            EvaluateFieldRulesRequest evaluateFieldRulesRequest
-                                                    = integrationRuleService.newEvaluateFieldRulesRequestBuilder()
-                                                    .withIntegrationRule(intRuleResult)
-                                                    .withTargetName(destinationObject)
-                                                    .withQueryDescribe(queryDescribe)
-                                                    .withQueryData(queryRecord)
-                                                    .build();
-                                            EvaluateFieldRulesResponse evaluateFieldRulesResponse
-                                                    = integrationRuleService.evaluateFieldRules(evaluateFieldRulesRequest);
-                                            Collection<FieldRuleResult> fieldRuleResults
-                                                    = evaluateFieldRulesResponse.getFieldRuleResults();
+                                // Get the resulting values for a row based on the evaluation of the rule 
+                                // against a json query response record
+                                logService.info("Evaluate field rules request for rule: " + intRuleResult.getName());
+                                EvaluateFieldRulesRequest evaluateFieldRulesRequest
+                                    = integrationRuleService.newEvaluateFieldRulesRequestBuilder()
+                                      .withIntegrationRule(intRuleResult)
+                                      .withTargetName(destinationObject)
+                                      .withQueryDescribe(queryDescribe)
+                                      .withQueryData(queryRecord)
+                                      .build();
+                                EvaluateFieldRulesResponse evaluateFieldRulesResponse
+                                    = integrationRuleService.evaluateFieldRules(evaluateFieldRulesRequest);
+                                Collection<FieldRuleResult> fieldRuleResults
+                                    = evaluateFieldRulesResponse.getFieldRuleResults();
 
-                                            // Set the records field values in the target vault using values in "fieldRuleResults"
-                                            for (Iterator<FieldRuleResult> fieldRuleResultIterator
-                                                 = fieldRuleResults.iterator(); fieldRuleResultIterator.hasNext(); ) {
-                                                FieldRuleResult fieldRuleResult = fieldRuleResultIterator.next();
-                                                if (!fieldRuleResult.hasError()) {
-                                                    recordsToETL.get(sourceId).setValue(
-                                                            fieldRuleResult.getTargetField(), fieldRuleResult.getValue());
+                                // Set the records field values in the target vault using values in "fieldRuleResults"
+                                for (Iterator<FieldRuleResult> fieldRuleResultIterator
+                                     = fieldRuleResults.iterator(); fieldRuleResultIterator.hasNext(); ) {
+                                    FieldRuleResult fieldRuleResult = fieldRuleResultIterator.next();
+                                    if (!fieldRuleResult.hasError()) {
+                                        recordsToETL.get(sourceId).setValue(
+                                        fieldRuleResult.getTargetField(), fieldRuleResult.getValue());
+                                    } else {
+                                        FieldRuleError error = fieldRuleResult.getError();
 
-                                                } else {
-                                                    FieldRuleError error = fieldRuleResult.getError();
+                                        vSDKIntRulesHelper.createUserExceptionMessage(
+                                            integrationApiName,
+                                            integrationPointApiName,
+                                            error.getMessage(),
+                                            "vSDKIntRulesETLWarranties",
+                                            sourceId);
 
-                                                    vSDKIntRulesHelper.createUserExceptionMessage(
-                                                            integrationApiName,
-                                                            integrationPointApiName,
-                                                            error.getMessage(),
-                                                            "vSDKIntRulesETLWarranties",
-                                                            sourceId);
-
-                                                    // Do handling based on error type and message
-                                                    ItemErrorType errorType = error.getType();
-                                                    String errorMessage = error.getMessage();
-                                                    logService.info("Record field error type: " + errorType + "," +
+                                        // Do handling based on error type and message
+                                        ItemErrorType errorType = error.getType();
+                                        String errorMessage = error.getMessage();
+                                        logService.info("Record field error type: " + errorType + "," +
                                                             " message: " + errorMessage);
 
-                                                    // Remove the failed record so it's not processed until the field
-                                                    // error is resolved
-                                                    recordsToETL.remove(sourceId);
+                                        // Remove the failed record so it's not processed until the field
+                                        // error is resolved
+                                        recordsToETL.remove(sourceId);
 
-                                                    // Log the failed to update records
+                                        // Log the failed to update records
                                                     failedIdList.add(sourceId);
                                                     fieldRuleErrorOccurred = true;
                                                     break;
-                                                }
-                                            }
+                                    }
+                                }
 
-                                            if (!fieldRuleErrorOccurred) {
+                                if (!fieldRuleErrorOccurred) {
 
-                                                //
-                                                // Set any additional custom fields
-                                                //
+                                    //
+                                    // Set any additional custom fields
+                                    //
 
-                                                // If desired query results can be used to calculate custom fields.
-                                                // For instance the period_in_months__c field within the warranty_period__cr subquery
-                                                // can be retrieved via a JsonObject then JsonArray.
-                                                // This is basically an embedded JSON response.
+                                    // If desired query results can be used to calculate custom fields.
+                                    // For instance the period_in_months__c field within the warranty_period__cr subquery
+                                    // can be retrieved via a JsonObject then JsonArray.
+                                    // This is basically an embedded JSON response.
 
-                                                JsonObject subquery = queryRecord.getValue("warranty_period__cr",
-                                                        JsonValueType.OBJECT);
-                                                JsonArray subqueryData = subquery.getValue("data", JsonValueType.ARRAY);
-                                                JsonObject subqueryRecord = subqueryData.getValue(0, JsonValueType.OBJECT);
-                                                Integer warrantyPeriodMonths = Integer.parseInt(subqueryRecord.getValue(
+                                    JsonObject subquery = queryRecord.getValue("warranty_period__cr",
+                                                                               JsonValueType.OBJECT);
+                                    JsonArray subqueryData = subquery.getValue("data", JsonValueType.ARRAY);
+                                    JsonObject subqueryRecord = subqueryData.getValue(0, JsonValueType.OBJECT);
+                                    Integer warrantyPeriodMonths = Integer.parseInt(subqueryRecord.getValue(
                                                         "period_in_months__c", JsonValueType.STRING));
 
-                                                // Now calculate the end_date__c by adding the warranty period minus a
-                                                // day to the start_date__c
-                                                LocalDate startDate = recordsToETL.get(sourceId).getValue(
-                                                        "start_date__c", ValueType.DATE);
-                                                recordsToETL.get(sourceId).setValue("end_date__c",
-                                                        startDate.plusMonths(warrantyPeriodMonths).minusDays(1));
+                                    // Now calculate the end_date__c by adding the warranty period minus a
+                                    // day to the start_date__c
+                                    LocalDate startDate = recordsToETL.get(sourceId).getValue(
+                                                "start_date__c", ValueType.DATE);
+                                    recordsToETL.get(sourceId).setValue("end_date__c",
+                                                startDate.plusMonths(warrantyPeriodMonths).minusDays(1));
+  
+                                    // List values can also be populated, such as the integration status in
+                                    // this example.
+                                    recordsToETL.get(sourceId).setValue("integration_status__c",
+                                            VaultCollections.asList("processing_successful__c"));
 
-                                                // List values can also be populated, such as the integration status in
-                                                // this example.
-                                                recordsToETL.get(sourceId).setValue("integration_status__c",
-                                                        VaultCollections.asList("processing_successful__c"));
-
-                                                // Log the successfully updated records
-                                                successfulIdList.add(sourceId);
-                                            }
-                                        }
-
-                                        data = null;
-                                    }
-                                    else {
-                                        for (String key : recordsToETL.keySet()) {
-                                            failedIdList.add(key);
-                                        }
-                                    }
-                                    response = null;
+                                    // Log the successfully updated records
+                                    successfulIdList.add(sourceId);
                                 }
+                            }
 
-                            })
-                            .onError(httpOperationError -> {
-                                for (String key : recordsToETL.keySet()) {
-                                    failedIdList.add(key);
-                                }
-                            }).execute();
+                            data = null;
+                        }
+                        else {
+                             for (String key : recordsToETL.keySet()) {
+                                 failedIdList.add(key);
+                             }
+                        }
+                        response = null;
+                    }
+               })
+              .onError(httpOperationError -> {
+                  for (String key : recordsToETL.keySet()) {
+                      failedIdList.add(key);
+                  }
+              }).execute();
 	...
 }
 ```
@@ -438,47 +436,49 @@ Next we define and run the batchSaveRecords using the `transformedRecordList` va
 
 ```java
 
-                    List<Record> transformedRecordList = VaultCollections.newList();
-                    if (recordsToETL.size() > 0) {
-                        transformedRecordList.addAll(recordsToETL.values());
-                        recordsToETL.clear();
+            List<Record> transformedRecordList = VaultCollections.newList();
+            if (recordsToETL.size() > 0) {
+                transformedRecordList.addAll(recordsToETL.values());
+                recordsToETL.clear();
 
-                        recordService.batchSaveRecords(transformedRecordList).onSuccesses(successMessage -> {
+                recordService.batchSaveRecords(transformedRecordList).onSuccesses(successMessage -> {
 
-                            List<Record> successfulRecords = VaultCollections.newList();
-                            successMessage.stream().forEach(positionalRecordId -> {
-                                Record record = recordService.newRecordWithId(destinationObject,
-                                        positionalRecordId.getRecordId());
-                                successfulRecords.add(record);
-                            });
+                    List<Record> successfulRecords = VaultCollections.newList();
+                    successMessage.stream().forEach(positionalRecordId -> {
+                        Record record = recordService.newRecordWithId(destinationObject,
+                                positionalRecordId.getRecordId());
+                        successfulRecords.add(record);
+                    });
 
-                        }).onErrors(batchOperationErrors -> {
-                            batchOperationErrors.stream().forEach(error -> {
-                                String errMsg = error.getError().getMessage();
-                                int errPosition = error.getInputPosition();
-                                String sourceId = transformedRecordList.get(errPosition).getValue("source_record__c", ValueType.STRING);
+                }).onErrors(batchOperationErrors -> {
+                    batchOperationErrors.stream().forEach(error -> {
+                        String errMsg = error.getError().getMessage();
+                        int errPosition = error.getInputPosition();
+                        String sourceId = transformedRecordList.get(errPosition).getValue("source_record__c", 
+                                                                                          ValueType.STRING);
 
-                                // Create a User Exception per record error, as each one may be different
-                                //
-                                // An example of when this error might occur would be if a mandatory field in the
-                                // target object wasn't populated.
-                                StringBuilder logMessage = new StringBuilder();
-                                logMessage.append("Unable to create '").append(transformedRecordList.get(errPosition).getObjectName())
+                        // Create a User Exception per record error, as each one may be different
+                        //
+                        // An example of when this error might occur would be if a mandatory field in the
+                        // target object wasn't populated.
+                        StringBuilder logMessage = new StringBuilder();
+                        logMessage.append("Unable to create '")
+                                        .append(transformedRecordList.get(errPosition).getObjectName())
                                         .append("' record, because of '").append(errMsg).append("'.");
 
-                                vSDKIntRulesHelper.createUserExceptionMessage(
-                                        integrationApiName,
-                                        integrationPointApiName,
-                                        logMessage.toString(),
-                                        "vSDKIntRulesETLWarranties",
-                                        sourceId);
+                        vSDKIntRulesHelper.createUserExceptionMessage(
+                            integrationApiName,
+                            integrationPointApiName,
+                            logMessage.toString(),
+                            "vSDKIntRulesETLWarranties",
+                            sourceId);
 
-                                // Move the failed record from the successful to failed list
-                                successfulIdList.remove(sourceId);
-                                failedIdList.add(sourceId);
+                        // Move the failed record from the successful to failed list
+                        successfulIdList.remove(sourceId);
+                        failedIdList.add(sourceId);
 
-                            });
-                        }).execute();
+                    });
+                }).execute();
 
 ```
 
@@ -496,22 +496,22 @@ private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> r
                                                                String integrationApiName,
                                                                String integrationPointApiName) {
 	...
-                    // Update the source system to say whether records have updated successfully or not,
-                    // by making a callback to the source vault and updating the integration transaction
-                    // record associated with the source record.
-                    vSDKIntRulesHelper.setIntTransProcessedStatuses(
-                            successfulIdList,
-                            connectionName, // i.e. vsdk_connection_to_warranties
-                            queryObject, // i.e. vsdk_warranty__c
-                            integrationPointApiName,
-                            true);
+        // Update the source system to say whether records have updated successfully or not,
+        // by making a callback to the source vault and updating the integration transaction
+        // record associated with the source record.
+        vSDKIntRulesHelper.setIntTransProcessedStatuses(
+                successfulIdList,
+                connectionName, // i.e. vsdk_connection_to_warranties
+                queryObject, // i.e. vsdk_warranty__c
+                integrationPointApiName,
+                true);
 
-                    vSDKIntRulesHelper.setIntTransProcessedStatuses(
-                            failedIdList,
-                            connectionName, // i.e. vsdk_connection_to_warranties
-                            queryObject, // i.e. vsdk_warranty__c
-                            integrationPointApiName,
-                            false);
+        vSDKIntRulesHelper.setIntTransProcessedStatuses(
+                failedIdList,
+                connectionName, // i.e. vsdk_connection_to_warranties
+                queryObject, // i.e. vsdk_warranty__c
+                integrationPointApiName,
+                false);
 	...
 }
 ```
