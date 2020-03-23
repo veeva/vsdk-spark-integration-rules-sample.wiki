@@ -39,9 +39,8 @@ The record will then be sent to the target Vault.
     *  **Duration** - _Select_ to _Text Field mapping_ from source **Warranty Period** field
     *  **Info** - _Default Text Field_ in mapping rules
     *  **Integration Status** - Hardcoded in Java SDK code
-    *  **Originating Warranty** - [Link formula field](https://vaulthelp2.vod309.com/wordpress/admin-user-help/admin-basics/vault-formula-reference-guide/#other_functions) to the Source Vault record
 
-    <img src="https://user-images.githubusercontent.com/50919160/69558533-4da40400-0fa0-11ea-8b2c-80bc7d36cdec.png"  label="step3" width="50%">
+    <img src="https://user-images.githubusercontent.com/50919160/77311554-3bd93000-6cf8-11ea-890b-e89d3ab8ec5d.png"  label="step3" width="50%">
 
 ---
 
