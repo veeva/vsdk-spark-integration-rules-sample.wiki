@@ -53,13 +53,13 @@ In this use case, we will create Vault to Vault records to link a *source* vault
 1.  Select your vault owner as the **Authorized Connection User**.
 1.  Select **Save**.
 
-    <img src="https://user-images.githubusercontent.com/60440990/77177573-fbbd4780-6a82-11ea-86d3-d1123caa49bb.png"  label="workflowstep1" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77177573-fbbd4780-6a82-11ea-86d3-d1123caa49bb.png"  label="workflowstep1" width="90%"/>
 
 8. From the **Actions** menu of the new connection record, select **Download Connection File**
 
     *  This connection file is uploaded into the target vault to authorize a connection back to the source vault.
 
-    <img src="https://user-images.githubusercontent.com/60440990/77177851-72f2db80-6a83-11ea-98cc-4ec40162cb12.png"  label="Download Connection File"/>
+    <img src="https://user-images.githubusercontent.com/60440990/77177851-72f2db80-6a83-11ea-98cc-4ec40162cb12.png"  label="Download Connection File" width="25%"/>
 
 #### Next, in the target vault
 
@@ -86,7 +86,7 @@ To Activate the Connection between your two Vaults you must Approve the Connecti
 
 <img src="https://user-images.githubusercontent.com/60440990/77177949-9d449900-6a83-11ea-9275-44bc5e2cb1cf.png"  label="Approve Connection" />
 
-<img src="https://user-images.githubusercontent.com/60440990/77178000-b2b9c300-6a83-11ea-9b67-b380ca70327a.png"  label="Approve Connection"/>
+<img src="https://user-images.githubusercontent.com/60440990/77178000-b2b9c300-6a83-11ea-9b67-b380ca70327a.png"  label="Approve Connection" width="45%"/>
 
 After a successful upload of the connection file, the connections in both vaults should have a Lifecycle State of "Active" and the "Remote Vault Details" section should be populated.
 
@@ -261,7 +261,7 @@ Integration points are a way to organize a complete round trip of data flows.  T
    * **Status**: Active
 1. Click **Save**
 
-<img src="https://user-images.githubusercontent.com/60440990/77178656-a08c5480-6a84-11ea-9537-154083c7cc6b.png"  label="Integration Point Configuration"/>
+<img src="https://user-images.githubusercontent.com/50919160/77524448-440fa780-6e7f-11ea-8bb4-72ca8feb45e8.png"  label="Integration Point Configuration" width="90%"/>
 
 #### **Target Vault**
 
