@@ -368,7 +368,7 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 | Claims Warranties | Warranty Plus Cover | Warranty Plus Cover | warranty_field_rule_6__c | Warranties | Extended Cover | | | |
 | Claims Warranties | Duration | Duration | warranty_field_rule_7__c | Warranty Periods | Name | | | |
 
-<img src="uploads/36e7caab2494a2fa5119c284323f8507/2020-10-01_11_55_14-Window_Integration_Field_Rules.png" />
+![Create Integration Rules](https://user-images.githubusercontent.com/60440990/95888635-30059780-0d36-11eb-881f-ca7ce4b0e331.png)
 
 ## **Next Steps**
 
