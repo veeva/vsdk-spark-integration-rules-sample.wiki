@@ -109,12 +109,18 @@ The VPKs need to be deployed to your vault prior to debugging these use cases.
 1. Then navigate to **Admin** > **Deployment** > **Inbound Packages** and click **Import**.
 1. Select the following file:  
 
-    > **Object** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-integration-rules-source-components.vpk`.
+    > **Object** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-integration-rules-source-components-1.vpk`.
 
 6.  From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all code components in the package.  
-7.  Review the prompts to deploy the package. You will receive an email when the deployment is complete.
-Once the packages have been deployed, you will want to review the configuration and understand the normal behavior so you can observe the effects of the sample code. Any warnings in the deployment logs can be ignored.
+7.  Review the prompts and then click **Next** then **Finish** to deploy the package. You will receive an email when the deployment is complete. Any warnings in the deployment logs can be ignored.
+8. Then in **Admin** > **Deployment** > **Inbound Packages**, again and click **Import**.
+9. Select the following file:  
 
+    > **Object** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-integration-rules-source-components-2.vpk`.
+
+10.  From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all code components in the package.  
+11.  Review the prompts and then click **Next** then **Finish** to deploy the package. You will receive an email when the deployment is complete.
+Once the packages have been deployed, you will want to review the configuration and understand the normal behavior so you can observe the effects of the sample code. Any warnings in the deployment logs can be ignored.
 #### **Target Vault** - deploy the required code and components
 
 1. Navigate to **Admin** > **Settings**
