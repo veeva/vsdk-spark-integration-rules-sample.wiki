@@ -305,28 +305,46 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 
 #### **Target Vault** - deploy the integration rules using MDL
 
-1.  Open Postman
-2.  Click **Manage Environments** icon in the upper right corner of the Postman app and either add a **new** or **edit** an existing environment for your Vault.
+1. Navigate to **Admin** > **Connections**
+2. Select **Integration Rules** in the **Integration Config** section and click on the **+ Create** button
+3. Set the following values
+   * **Label**: Warranties
+   * **Name**: warranty_int_rule_1__c
+   * **Status**: Active
+   * **Connection**: vsdk_connection_to_warranties
+   * **Integration Point**: receive_warranty__c
+4. Click **Save**
+5. In the **Field Rules** section, click on the **+ Create** button
+6. Set the following values
+   * **Target Object**: Claims Warranties
+   * **Target Object Field**: Source Record (source_record__c)
+   * **Label**: Source Record
+   * **Name**: warranty_field_rule_1__c
+   * **Query Object**: Warranties
+   * **Query Object Field**: ID (id)
+   * **Status**: Active
+7. Click **Save** and press **warranty_int_rule_1__c** in the breadcrumb trail
+8. Repeat steps 5 to 7 for each of the following **Field Rules**:
 
-    <img src="https://user-images.githubusercontent.com/60440990/77178839-e34e2c80-6a84-11ea-8020-cdf58587ef13.png"  label="Postman Manage Environments Button" width="30%"/>
+| Target Object | Target Object Field | Label | Name | Query Object | Query Object Field | Default | Reference Lookup Type | Reference Lookup |
+| ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |
+| Claims Warranties | Warranty Holder | Warranty Holder | warranty_field_rule_2__c | Warranties | Customer Name | | | |
+| Claims Warranties | Start Date | Start Date | warranty_field_rule_3__c | Warranties | Cover Start Date | | | |
+| Claims Warranties | Info | Info | warranty_field_rule_4__c | | | Created by Vault to Vault integration | | |
+| Claims Warranties | Product Maker | Product Maker | warranty_field_rule_5__c | Warranties | Manufacturer | | Object | product_maker__c |
+| Claims Warranties | Warranty Plus Cover | Warranty Plus Cover | warranty_field_rule_6__c | Warranties | Extended Cover | | | |
+| Claims Warranties | Duration | Duration | warranty_field_rule_7__c | Warranty Periods | Name | | | |
 
-3.  Populate the environment variables as shown below, entering your Vault specific values in the **CURRENT VALUE** fields, then apply the changes :
 
-    <img src="https://user-images.githubusercontent.com/60440990/77178889-f660fc80-6a84-11ea-80ed-9b6aff88443a.png"  label="Postman Environment Settings" width="75%"/>
+<img src="uploads/36e7caab2494a2fa5119c284323f8507/2020-10-01_11_55_14-Window_Integration_Field_Rules.png" />
 
-4.  In the dropdown menu select **File > Import...**
-5.  Choose the following file: 
 
-    > **Object** components and **Message Processor** code:  `<PROJECT_DIRECTORY>\mdl\target-vault\spark-integration-rules-create-mdl-sample.postman_collection.json`
+## **Next Steps**
 
-6.  From the **Collections** menu, select the project **spark-integration-rules-create-mdl-sample** and expand the menu.  
-7.  Ensure the Vault environment edited in step 3 is selected in the dropdown in the upper right corner of the Postman app.
-8.  Under the project **spark-integration-rules-create-mdl-sample**, click on the action **Get Session ID - Username/Password** to select it. This operation POSTS a request to Vault to get a Session ID.
-9.  Click on the **Send** button in the upper right corner, to obtain a Session ID, which automatically gets populated into an Environment Variable.
-10.  Under the project **spark-integration-rules-create-mdl-sample**, click on the action **Execute MDL (RECREATE) Integration rule warranty_int_rule_1__c** to select it. 
-11.  Now click **Body** to show the MDL statement used to create the Integrationrule, as shown:
-     <img src="https://user-images.githubusercontent.com/60440990/77179036-2a3c2200-6a85-11ea-8e35-73deef3c8d01.png"  label="MDL Create Integration Rule" width="75%"/>
-12.  Click on the **Send** button in the upper right corner, to POST the MDL request to create the integration rule.
+### Data Sync
+
+- [Run the project](/Int-Rules-Run-the-Project) provides details of how to run the project.
+- [Code logic](/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
 
 ### **Create Reference Lookups**
 
