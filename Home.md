@@ -301,51 +301,6 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
    * **Status**: Active
 1. Click **Save**
 
-### **Create Integration Rules**
-
-#### **Target Vault** - deploy the integration rules using MDL
-
-1. Navigate to **Admin** > **Connections**
-2. Select **Integration Rules** in the **Integration Config** section and click on the **+ Create** button
-3. Set the following values
-   * **Label**: Warranties
-   * **Name**: warranty_int_rule_1__c
-   * **Status**: Active
-   * **Connection**: vsdk_connection_to_warranties
-   * **Integration Point**: receive_warranty__c
-4. Click **Save**
-5. In the **Field Rules** section, click on the **+ Create** button
-6. Set the following values
-   * **Target Object**: Claims Warranties
-   * **Target Object Field**: Source Record (source_record__c)
-   * **Label**: Source Record
-   * **Name**: warranty_field_rule_1__c
-   * **Query Object**: Warranties
-   * **Query Object Field**: ID (id)
-   * **Status**: Active
-7. Click **Save** and press **warranty_int_rule_1__c** in the breadcrumb trail
-8. Repeat steps 5 to 7 for each of the following **Field Rules**:
-
-| Target Object | Target Object Field | Label | Name | Query Object | Query Object Field | Default | Reference Lookup Type | Reference Lookup |
-| ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |
-| Claims Warranties | Warranty Holder | Warranty Holder | warranty_field_rule_2__c | Warranties | Customer Name | | | |
-| Claims Warranties | Start Date | Start Date | warranty_field_rule_3__c | Warranties | Cover Start Date | | | |
-| Claims Warranties | Info | Info | warranty_field_rule_4__c | | | Created by Vault to Vault integration | | |
-| Claims Warranties | Product Maker | Product Maker | warranty_field_rule_5__c | Warranties | Manufacturer | | Object | product_maker__c |
-| Claims Warranties | Warranty Plus Cover | Warranty Plus Cover | warranty_field_rule_6__c | Warranties | Extended Cover | | | |
-| Claims Warranties | Duration | Duration | warranty_field_rule_7__c | Warranty Periods | Name | | | |
-
-
-<img src="uploads/36e7caab2494a2fa5119c284323f8507/2020-10-01_11_55_14-Window_Integration_Field_Rules.png" />
-
-
-## **Next Steps**
-
-### Data Sync
-
-- [Run the project](/Int-Rules-Run-the-Project) provides details of how to run the project.
-- [Code logic](/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
-
 ### **Create Reference Lookups**
 
 #### **Get Source Lookup IDs**
@@ -378,6 +333,42 @@ For the Target Vault we will setup Inbound and Outbound Connections to support t
 9. Click **Save**
 10. Repeat steps 7 to 9 for each Manufacturer / Product Maker in the csv source file, changing the **Source Key** and **Target Key** values.
     <img src="https://user-images.githubusercontent.com/60440990/77179437-ba7a6700-6a85-11ea-98fb-cc84d3c40b60.png" label="Connection Reference Lookups" width="75%"/>
+
+### **Create Integration Rules**
+
+#### **Target Vault**
+
+1. Navigate to **Admin** > **Connections**
+2. Select **Integration Rules** in the **Integration Config** section and click on the **+ Create** button
+3. Set the following values
+   * **Label**: Warranties
+   * **Name**: warranty_int_rule_1__c
+   * **Status**: Active
+   * **Connection**: vsdk_connection_to_warranties
+   * **Integration Point**: receive_warranty__c
+4. Click **Save**
+5. In the **Field Rules** section, click on the **+ Create** button
+6. Set the following values
+   * **Target Object**: Claims Warranties
+   * **Target Object Field**: Source Record (source_record__c)
+   * **Label**: Source Record
+   * **Name**: warranty_field_rule_1__c
+   * **Query Object**: Warranties
+   * **Query Object Field**: ID (id)
+   * **Status**: Active
+7. Click **Save** and press **warranty_int_rule_1__c** in the breadcrumb trail
+8. Repeat steps 5 to 7 for each of the following **Field Rules**:
+
+| Target Object | Target Object Field | Label | Name | Query Object | Query Object Field | Default | Reference Lookup Type | Reference Lookup |
+| ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |
+| Claims Warranties | Warranty Holder | Warranty Holder | warranty_field_rule_2__c | Warranties | Customer Name | | | |
+| Claims Warranties | Start Date | Start Date | warranty_field_rule_3__c | Warranties | Cover Start Date | | | |
+| Claims Warranties | Info | Info | warranty_field_rule_4__c | | | Created by Vault to Vault integration | | |
+| Claims Warranties | Product Maker | Product Maker | warranty_field_rule_5__c | Warranties | Manufacturer | | Object | product_maker__c |
+| Claims Warranties | Warranty Plus Cover | Warranty Plus Cover | warranty_field_rule_6__c | Warranties | Extended Cover | | | |
+| Claims Warranties | Duration | Duration | warranty_field_rule_7__c | Warranty Periods | Name | | | |
+
+<img src="uploads/36e7caab2494a2fa5119c284323f8507/2020-10-01_11_55_14-Window_Integration_Field_Rules.png" />
 
 ## **Next Steps**
 
