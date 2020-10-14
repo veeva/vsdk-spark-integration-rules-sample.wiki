@@ -195,7 +195,7 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 #### Target Vault Queue
 
 1.  The target vault queue needs to be configured first.
-2.  In the **target** vault, log in and navigate to **Admin** > **Configuration** > ***Queue Setup** > **Queues** and click **Create**.
+2.  In the **target** vault, log in and navigate to **Admin** > **Configuration** > **Queue Setup** > **Queues** and click **Create**.
 3.  Set the following values:
     *  **Label**: vSDK Warranty In Queue
     *  **Name**: vsdk_warranty_in_queue
