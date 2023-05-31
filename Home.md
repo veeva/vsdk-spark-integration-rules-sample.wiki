@@ -395,5 +395,5 @@ For the target Vault, we will set up inbound and outbound **Connections** to sup
 
 ### Data Sync
 
-- [Run the project](/Int-Rules-Run-the-Project) provides details of how to run the project.
-- [Code logic](/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
+- [Run the project](/veeva/vsdk-spark-integration-rules-sample/wiki/Int-Rules-Run-the-Project) provides details of how to run the project.
+- [Code logic](/veeva/vsdk-spark-integration-rules-sample/wiki/Integration-Rules-Source-Messages) provides a detailed understanding of how the sample components work for data sync.
