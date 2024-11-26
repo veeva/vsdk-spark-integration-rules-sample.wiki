@@ -301,7 +301,7 @@ private static void v2vIntRulesETLWarrantiesFromMessageMap(Map<String, Record> r
                                                                String integrationApiName,
                                                                String integrationPointApiName) {
 	...
-        httpService.send(request, HttpResponseBodyValueType.JSONDATA)
+        httpService.sendRequest(request, HttpResponseBodyValueType.JSONDATA)
                 .onSuccess(httpResponse -> {
 
                     JsonData response = httpResponse.getResponseBody();
