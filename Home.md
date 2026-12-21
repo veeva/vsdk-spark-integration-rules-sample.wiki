@@ -205,7 +205,7 @@ Target Vault:
 
 - Message Processor:  `com.veeva.vault.custom.processors.vSDKIntRuleMessageProcessor.java`
 - User Defined Class: `com.veeva.vault.custom.udc.vSDKIntRulesETLWarranties`
-- User Defined Class: `com.veeva.vault.custom.udc.vSDKIntRulesHelper`
+- User Defined Class: `com.veeva.vault.custom.udc.vSDKSparkHelper`
 
 ### **Create Queues**
 
